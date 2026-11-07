@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chi tiết yêu cầu - Quản trị viên</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/requests.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+</head>
+<body>
+    <div id="app-shell" data-role="admin" data-active="requests" data-title="Chi tiết yêu cầu">
+
+        <header class="page-head">
+            <div class="page-head-title">
+                <h1 id="d-title">Chi tiết yêu cầu</h1>
+                <p>Kiểm tra thông tin và khả dụng trước khi xét duyệt.</p>
+            </div>
+        </header>
+
+        <div class="detail-grid" id="detail" hidden>
+            <section class="card detail-card" id="d-info"></section>
+            <aside class="card decision-card" id="d-decision"></aside>
+        </div>
+        <div class="card" id="d-error" hidden>
+            <p class="req-empty" id="d-error-text">Không tải được yêu cầu.</p>
+            <a class="btn-secondary as-link" href="/admin/requests" style="align-self:center">Về hàng chờ</a>
+        </div>
+
+    </div>
+
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/components/dialog.js"></script>
+    <script src="/js/components/dialogs.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/admin_request_detail.js"></script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phiếu mượn của tôi - Học sinh</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/teacher.css">
+    <link rel="stylesheet" href="/css/student.css">
+</head>
+<body class="teacher-page student-page">
+    <div id="app-shell" data-role="student" data-active="borrows" data-title="Phiếu mượn của tôi">
+        <div class="teacher-message" id="page-message" role="status" tabindex="-1" hidden></div>
+        <div class="teacher-page-header">
+            <header class="teacher-heading">
+                <div>
+                    <h1>Phiếu mượn của tôi</h1>
+                    <p>Theo dõi từ lúc gửi yêu cầu đến khi quản lý xác nhận đã nhận trả.</p>
+                </div>
+                <div class="teacher-actions">
+                    <a class="btn-primary" href="/student/equipment">Mượn thiết bị</a>
+                </div>
+            </header>
+            <div class="student-filters">
+                <input class="student-search" type="search" id="borrow-search" placeholder="Tìm mã phiếu hoặc tên thiết bị…" aria-label="Tìm mã phiếu hoặc tên thiết bị" maxlength="100">
+                <div class="teacher-chips" id="borrow-chips" role="group" aria-label="Lọc phiếu mượn"></div>
+            </div>
+        </div>
+
+        <p class="student-count" id="borrow-count" aria-live="polite">Đang tải…</p>
+        <div class="borrow-table" id="borrow-table" role="table" aria-label="Danh sách phiếu mượn">
+            <div class="borrow-row head" role="row">
+                <span role="columnheader">Phiếu &amp; mục đích</span>
+                <span role="columnheader">Thiết bị</span>
+                <span role="columnheader">Ngày trả</span>
+                <span role="columnheader">Trạng thái</span>
+                <span role="columnheader">Thao tác</span>
+            </div>
+            <div id="borrow-rows" role="rowgroup">
+                <p class="teacher-empty">Đang tải phiếu mượn…</p>
+            </div>
+        </div>
+
+        <div class="student-note" role="note">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+            <div>
+                <strong>Trả thiết bị tại phòng STEM</strong>
+                <p>Mang thiết bị đến để quản lý kiểm tra và ký nhận. Phiếu chỉ hoàn tất khi quản lý xác nhận trên hệ thống.</p>
+            </div>
+        </div>
+    </div>
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/components/dialog.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/teacher_common.js"></script>
+    <script src="/js/components/back-to-top.js"></script>
+    <script src="/js/student_borrows.js"></script>
+</body>
+</html>

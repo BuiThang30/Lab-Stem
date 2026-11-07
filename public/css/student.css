@@ -1,0 +1,227 @@
+/* ===== student.css — bổ sung riêng cho không gian học sinh =====
+ * Dùng chung layout với giáo viên: <body class="teacher-page student-page"> + teacher.css.
+ * File này chỉ thêm phần chưa có (thẻ buổi học, thẻ việc cần làm, hồ sơ học sinh). */
+
+/* Chỉ số: màu theo thiết kế (cam = đang mượn, tím = còn lại) */
+.student-page .teacher-stat { color: var(--action-text); }
+.student-page .teacher-stat.warning { color: var(--status-warning-text); }
+.student-page .stat-card small { color: var(--text-muted); }
+
+/* Thẻ lồng trong thẻ (buổi học, việc cần làm) */
+.student-session, .student-todo {
+    display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-12);
+    padding: var(--space-20); border-radius: var(--radius-12);
+    background: var(--surface-default); outline: 1px solid var(--border-subtle); outline-offset: -1px;
+}
+.student-session > .btn-secondary { align-self: stretch; }
+.student-session h3, .student-todo h3 { font-size: 16px; line-height: 24px; }
+.student-todo h3 { color: var(--text-primary); }
+.student-meta { display: flex; align-items: center; gap: var(--space-8); font-size: 12px; color: var(--text-secondary); }
+.student-meta svg { flex-shrink: 0; color: var(--text-secondary); }
+.student-page .student-meta { margin: 0; }
+.student-page .student-teacher { color: var(--text-secondary); font-size: 14px; }
+
+/* Thẻ việc cần làm: không bọc thêm card, tự có viền */
+.student-todo .btn-primary, .student-todo .btn-secondary { align-self: flex-start; }
+
+/* Huy hiệu trạng thái thêm cho học sinh */
+.teacher-badge.ready { background: var(--status-success-bg, #ecfdf3); color: var(--status-success-text, #027a48); }
+.teacher-badge.soon { background: var(--status-warning-bg); color: var(--status-warning-text); }
+
+/* Tài liệu: chỉ có nút Mở, không có nút lưu */
+.student-doc { gap: var(--space-12); }
+.student-doc .btn-secondary { align-self: flex-start; margin-top: auto; }
+
+/* Hồ sơ */
+.student-identity { display: flex; align-items: center; gap: var(--space-16); }
+.student-identity p { margin-top: var(--space-2, 2px); }
+.student-avatar { flex-shrink: 0; width: 56px; height: 56px; font-size: 18px; overflow: hidden; }
+.student-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.student-note {
+    display: flex; align-items: flex-start; gap: var(--space-12); padding: var(--space-16);
+    border-radius: var(--radius-12); background: var(--action-subtle); color: var(--action-text); font-size: 14px;
+}
+.student-note svg { flex-shrink: 0; margin-top: 2px; }
+.student-note p { color: var(--action-text); margin-top: var(--space-4); }
+.student-security h3 { margin-top: var(--space-4); color: var(--text-primary); }
+
+@media (max-width: 1200px) {
+    .student-page .teacher-columns { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Thiết bị: thanh lọc + thẻ */
+.student-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-12); }
+.student-search {
+    flex: 0 1 380px; min-width: 200px; min-height: 44px; padding: var(--space-12); border-radius: var(--radius-8);
+    border: 1px solid var(--border-default); background: var(--surface-default); color: var(--text-primary); font-size: 14px;
+}
+.student-search:focus { outline: 2px solid var(--action-default); outline-offset: -1px; }
+.student-search::placeholder { color: var(--text-muted); }
+.student-filters .teacher-chip { padding: var(--space-8) var(--space-12); font-weight: 500; background: var(--surface-default); }
+.student-filters .teacher-chip[aria-pressed='true'] { background: var(--action-subtle); }
+.student-count { font-size: 12px; color: var(--text-secondary); }
+.student-page .teacher-equipment-image { height: 192px; }
+.student-page .teacher-equipment-placeholder { height: 192px; }
+.student-page .teacher-equipment-card h3 { font-size: 16px; line-height: 24px; }
+.student-page .teacher-equipment-card h3 button { font: inherit; text-align: left; color: inherit; }
+.student-page .teacher-equipment-card h3 button:hover { color: var(--action-text); }
+.student-page .teacher-equipment-card .teacher-stat { font-size: 24px; line-height: 32px; margin-right: var(--space-4); }
+.student-page .teacher-page-header, .student-page .teacher-page-header > * { align-self: stretch; }
+.student-page .teacher-heading > .teacher-actions { flex: 0 0 auto; min-width: 0; }
+
+/* ===== Phiếu mượn của tôi: bảng danh sách ===== */
+.borrow-table { border-radius: var(--radius-12); background: var(--surface-default); border: 1px solid var(--border-subtle); overflow: hidden; }
+.borrow-row {
+    display: grid; grid-template-columns: minmax(200px, 1.5fr) minmax(150px, 1fr) 130px 130px 190px;
+    align-items: center; gap: var(--space-16); padding: var(--space-16); min-height: 72px;
+    border-bottom: 1px solid var(--border-subtle); font-size: 14px; line-height: 20px;
+}
+#borrow-rows .borrow-row:last-child { border-bottom: 0; }
+.borrow-row.head { min-height: 0; background: var(--surface-subtle); font-size: 12px; line-height: 18px; font-weight: 500; color: var(--text-secondary); }
+.borrow-cell { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); }
+.borrow-cell > span { overflow-wrap: anywhere; }
+.borrow-title { max-width: 100%; font-weight: 500; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.borrow-cell small { color: var(--text-muted); }
+#borrow-rows .teacher-empty { grid-column: auto; }
+
+/* Trạng thái theo thiết kế: Đã trả / Đã hủy màu xám (teacher.css đang tô xanh cho "returned") */
+.student-page .teacher-badge.returned, .student-page .teacher-badge.cancelled { background: var(--surface-muted); color: var(--text-secondary); }
+
+@media (max-width: 900px) {
+    .borrow-row.head { display: none; }
+    .borrow-row { grid-template-columns: 1fr 1fr; row-gap: var(--space-12); }
+    .borrow-row > .borrow-cell:first-child { grid-column: 1 / -1; }
+    .borrow-row > .borrow-cell[data-label="Thiết bị"]::before,
+    .borrow-row > .borrow-cell[data-label="Ngày trả"]::before { content: attr(data-label); font-size: 12px; color: var(--text-muted); }
+    .borrow-row > .borrow-cell:last-child { grid-column: 1 / -1; }
+}
+
+/* ===== Tạo yêu cầu mượn: form + tóm tắt ===== */
+.borrow-section-title { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--text-primary); }
+.borrow-form .teacher-actions { margin-top: var(--space-4); }
+.borrow-form .teacher-form-row > .field { min-width: 0; }
+.teacher-page .field input[type='date'] { min-height: 46px; }
+.borrow-items { display: flex; flex-direction: column; gap: var(--space-12); }
+.borrow-items .teacher-empty { padding: var(--space-24); border: 1px dashed var(--border-default); border-radius: var(--radius-8); }
+.borrow-item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-16); }
+.borrow-item-info { min-width: 0; display: flex; flex-direction: column; gap: var(--space-2, 2px); }
+.borrow-item-name { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--text-primary); overflow-wrap: anywhere; }
+.borrow-item.unavailable .borrow-item-info small { color: var(--status-error-text); }
+.borrow-item-remove { min-height: 44px; padding: 0 var(--space-8); border-radius: var(--radius-8); font-size: 14px; font-weight: 600; color: var(--text-secondary); }
+.borrow-item-remove:hover { background: var(--surface-muted); color: var(--status-error-text); }
+
+.student-stepper { display: inline-flex; align-items: center; gap: var(--space-4); padding: var(--space-2, 2px); border: 1px solid var(--border-default); border-radius: var(--radius-8); background: var(--surface-default); }
+.student-stepper button { width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--radius-8); color: var(--text-secondary); }
+.student-stepper button:hover:not(:disabled) { background: var(--surface-muted); }
+.student-stepper button:disabled { opacity: .4; cursor: not-allowed; }
+.student-stepper-qty { min-width: 40px; text-align: center; font-size: 14px; font-weight: 500; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+.borrow-summary { position: sticky; top: var(--space-24); }
+.borrow-summary-list { display: flex; flex-direction: column; gap: var(--space-12); }
+.borrow-summary-list > div { display: flex; align-items: center; justify-content: space-between; gap: var(--space-16); }
+.borrow-summary-list dt { font-size: 12px; line-height: 18px; color: var(--text-secondary); }
+.borrow-summary-list dd { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--text-primary); text-align: right; }
+.borrow-summary .btn-primary, .borrow-summary .btn-secondary { width: 100%; }
+.borrow-summary .teacher-check { align-items: flex-start; min-height: 0; font-size: 12px; line-height: 18px; color: var(--text-secondary); }
+.borrow-summary .teacher-check input { margin-top: 1px; flex-shrink: 0; }
+
+@media (max-width: 1200px) { .borrow-summary { position: static; } }
+@media (max-width: 560px) { .borrow-item { grid-template-columns: minmax(0, 1fr) auto; } .borrow-item-info { grid-column: 1 / -1; } }
+
+/* ===== Chi tiết phiếu mượn ===== */
+#loan-body { display: flex; flex-direction: column; gap: var(--space-24); }
+.loan-progress { display: flex; align-items: flex-start; gap: var(--space-16); padding: var(--space-16); border-radius: var(--radius-12); background: var(--surface-subtle); list-style: none; }
+.loan-step { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: var(--space-8); }
+.loan-step-name { display: flex; align-items: center; gap: var(--space-8); font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-muted); }
+.loan-step-name svg { flex-shrink: 0; }
+.loan-step small { font-size: 12px; line-height: 18px; color: var(--text-muted); }
+.loan-step.done .loan-step-name, .loan-step.current .loan-step-name { color: var(--text-primary); }
+.loan-step.done .loan-step-name svg, .loan-step.current .loan-step-name svg { color: var(--action-text); }
+.loan-step.fail .loan-step-name { color: var(--status-error-text); }
+.loan-arrow { flex-shrink: 0; display: flex; align-items: center; height: 20px; color: var(--text-muted); }
+
+.loan-alert { display: flex; align-items: flex-start; gap: var(--space-12); padding: var(--space-16); border-radius: var(--radius-12); font-size: 14px; line-height: 20px; }
+.loan-alert svg { flex-shrink: 0; }
+.loan-alert strong { display: block; font-weight: 600; }
+.loan-alert p { margin-top: var(--space-4); max-width: 640px; }
+.loan-alert.success { background: var(--status-success-bg, #ecfdf3); color: var(--status-success-text, #027a48); }
+.loan-alert.warning { background: var(--status-warning-bg); color: var(--status-warning-text); }
+.loan-alert.error { background: var(--status-error-bg); color: var(--status-error-text); }
+.loan-alert.neutral { background: var(--surface-muted); color: var(--text-secondary); }
+.loan-alert p, .loan-alert strong { color: inherit; }
+
+.loan-detail { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: var(--space-24); align-items: start; }
+.teacher-page .loan-info, .teacher-page .loan-side { padding: var(--space-24); gap: var(--space-16); align-items: flex-start; }
+.loan-info > *, .loan-side > .teacher-badge { align-self: flex-start; }
+.loan-rows { align-self: stretch; display: flex; flex-direction: column; gap: var(--space-16); }
+.loan-rows:empty { display: none; }
+.loan-row { display: grid; grid-template-columns: minmax(120px, 190px) minmax(0, 1fr); gap: var(--space-16); align-items: center; }
+.loan-row dt { font-size: 12px; line-height: 18px; color: var(--text-secondary); }
+.loan-row dd { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--text-primary); overflow-wrap: anywhere; }
+.teacher-page .loan-side .loan-code { font-size: 32px; line-height: 36px; font-weight: 600; color: var(--action-text); }
+.teacher-page .loan-side .loan-text { font-size: 14px; line-height: 20px; color: var(--text-secondary); }
+.loan-place { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--text-primary); }
+.loan-side .btn-primary, .loan-side .btn-secondary, .loan-side .btn-danger { align-self: flex-start; }
+
+@media (max-width: 1200px) { .loan-detail { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+    .loan-progress { flex-direction: column; }
+    .loan-arrow { display: none; }
+    .loan-row { grid-template-columns: 1fr; gap: var(--space-4); }
+}
+
+/* ===== Diễn đàn: tệp đính kèm bài viết ===== */
+.forum-attachment { align-self: flex-start; font-size: 14px; font-weight: 500; color: var(--action-text); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.forum-attachment:hover { color: var(--action-pressed); }
+
+/* ===== Lịch học ===== */
+.sched-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-12); }
+.sched-filters .teacher-chips { align-items: center; }
+.sched-week { display: inline-flex; align-items: center; background: var(--action-subtle); border-color: var(--action-default); color: var(--action-text); font-weight: 500; padding: var(--space-8) var(--space-12); }
+.sched-nav { background: var(--surface-default); font-weight: 500; padding: var(--space-8) var(--space-12); }
+.sched-nav:hover { background: var(--surface-subtle); }
+#class-chip { display: inline-flex; align-items: center; background: var(--surface-default); font-weight: 500; padding: var(--space-8) var(--space-12); }
+#class-chip[hidden], #week-today[hidden] { display: none; }
+.sched-wrap { padding: var(--space-24); }
+.sched-table { border-collapse: separate; border-spacing: var(--space-12, 12px) var(--space-16, 16px); min-width: 880px; width: calc(100% + 24px); margin: -12px; }
+.sched-table th, .sched-table td { border: 0; }
+.sched-table thead th { background: transparent; text-align: left; font-size: 12px; font-weight: 500; line-height: 24px; color: var(--text-secondary); padding: var(--space-4) 0; }
+.sched-table thead th.today { color: var(--action-text); }
+.sched-table th:first-child { width: 64px; }
+.sched-table td { padding: 0; height: 132px; border-radius: var(--radius-8); background: var(--surface-subtle); }
+.sched-table td:not(.sched-empty) { background: var(--surface-subtle); }
+.sched-hour { background: transparent; font-size: 12px; font-weight: 400; line-height: 24px; text-align: left; color: var(--text-muted); padding: var(--space-4) 0; font-variant-numeric: tabular-nums; }
+.sched-table td .sched-event { min-height: 126px; height: 100%; margin: 0; padding: var(--space-8); gap: var(--space-4); }
+.sched-event strong { font-size: 12px; font-weight: 500; line-height: 18px; color: var(--action-text); }
+.sched-event span { font-size: 12px; line-height: 18px; color: var(--text-secondary); }
+.sched-event .sched-time { color: var(--text-muted); }
+.sched-event .sched-status { color: var(--action-text); }
+.sched-event:hover { background: var(--action-tint); }
+.sched-docs-title { font-size: 20px; line-height: 30px; font-weight: 600; color: var(--text-primary); }
+.sched-docs { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 368px)); gap: var(--space-16); align-items: stretch; }
+
+@media print {
+    .sidebar, .top-bar, .sched-tools, .sched-nav, .back-to-top, .student-note, .sched-docs-head, .sched-docs, #page-message, .modal-overlay { display: none !important; }
+    .admin-layout { display: block; background: #fff; }
+    .main-content, .page-content { padding: 0; }
+    .teacher-page-header { margin: 0 0 var(--space-12); padding: 0; border: 0; }
+    .sched-wrap { border: 0; padding: 0; overflow: visible; }
+    .sched-table { min-width: 0; }
+}
+
+/* ===== Chi tiết buổi học ===== */
+#lesson-body { display: flex; flex-direction: column; gap: var(--space-24); }
+
+/* ===== Chi tiết tài liệu ===== */
+.teacher-page .doc-preview { padding: var(--space-40, 40px); gap: var(--space-16); align-items: flex-start; }
+.doc-preview .doc-preview-title { font-size: 20px; line-height: 30px; font-weight: 600; color: var(--text-primary); }
+.doc-preview .doc-preview-sub { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--text-primary); }
+.doc-preview h4 { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-primary); margin-top: var(--space-8); }
+.doc-preview p { font-size: 14px; line-height: 20px; color: var(--text-secondary); white-space: pre-wrap; overflow-wrap: anywhere; }
+.doc-preview .doc-preview-note { font-size: 12px; line-height: 18px; color: var(--text-muted); }
+.teacher-page .doc-preview:has(.doc-frame) { padding: 0; overflow: hidden; }
+.doc-frame { display: block; width: 100%; height: 720px; border: 0; }
+.doc-actions { margin-left: auto; }
+.student-filters .teacher-chip[aria-pressed] { cursor: default; }
+@media (max-width: 720px) { .teacher-page .doc-preview { padding: var(--space-24); } .doc-frame { height: 480px; } }
+.student-filters .teacher-tabs { border: 0; padding: 0; }

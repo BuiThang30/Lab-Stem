@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lịch học - Học sinh</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/accounts.css">
+    <link rel="stylesheet" href="/css/teacher.css">
+    <link rel="stylesheet" href="/css/student.css">
+</head>
+<body class="teacher-page student-page">
+    <div id="app-shell" data-role="student" data-active="schedule" data-title="Lịch học">
+        <div class="teacher-message" id="page-message" role="status" tabindex="-1" hidden></div>
+        <div class="teacher-page-header">
+            <header class="teacher-heading">
+                <div>
+                    <h1 id="sched-title">Lịch học</h1>
+                    <p>Chỉ hiển thị lịch học đã được giáo viên công bố cho lớp của bạn.</p>
+                </div>
+            </header>
+            <div class="sched-filters">
+                <div class="teacher-chips" role="group" aria-label="Chọn tuần">
+                    <button type="button" class="teacher-chip sched-nav" id="week-prev" aria-label="Tuần trước">&lsaquo;</button>
+                    <span class="teacher-chip sched-week" id="week-label" aria-live="polite" aria-pressed="true">Đang tải…</span>
+                    <button type="button" class="teacher-chip sched-nav" id="week-next" aria-label="Tuần sau">&rsaquo;</button>
+                    <button type="button" class="teacher-chip sched-nav" id="week-today" hidden>Tuần này</button>
+                    <span class="teacher-chip" id="class-chip" hidden></span>
+                </div>
+                <div class="teacher-actions sched-tools">
+                    <button type="button" class="btn-secondary" id="print-schedule">In lịch</button>
+                    <button type="button" class="btn-secondary" id="export-ics">Xuất lịch .ics</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="teacher-calendar-wrap sched-wrap" id="sched-wrap" role="region" aria-label="Lịch học trong tuần" tabindex="0">
+            <table class="teacher-calendar sched-table" id="sched-table"><tbody><tr><td class="teacher-empty">Đang tải lịch học…</td></tr></tbody></table>
+        </div>
+
+        <div class="student-note" role="note">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+            <div>
+                <strong>Lịch học do giáo viên công bố</strong>
+                <p>Bạn xem lịch và tài liệu buổi học tại đây. Khi lịch thay đổi, hệ thống gửi thông báo.</p>
+            </div>
+        </div>
+
+        <section class="teacher-section-head sched-docs-head" aria-labelledby="sched-docs-title">
+            <h2 class="sched-docs-title" id="sched-docs-title">Tài liệu buổi học gần nhất</h2>
+        </section>
+        <div class="teacher-grid sched-docs" id="sched-docs"></div>
+    </div>
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/components/dialog.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/teacher_common.js"></script>
+    <script src="/js/components/back-to-top.js"></script>
+    <script src="/js/student_schedule.js"></script>
+</body>
+</html>

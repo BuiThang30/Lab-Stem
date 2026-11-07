@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diễn đàn - Giáo viên</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/teacher.css">
+</head>
+<body class="teacher-page">
+    <div id="app-shell" data-role="teacher" data-active="forum" data-title="Diễn đàn">
+        <div class="teacher-message" id="page-message" role="status" tabindex="-1" hidden></div>
+        <div class="teacher-page-header">
+            <header class="teacher-heading">
+                <div>
+                    <h1>Diễn đàn STEM</h1>
+                    <p>Trao đổi kinh nghiệm, đặt câu hỏi và chia sẻ hoạt động thực hành.</p>
+                </div>
+            </header>
+            <div class="teacher-filter-bar">
+                <label class="field teacher-forum-search">
+                    <span class="sr-only">Tìm bài viết hoặc chủ đề</span>
+                    <input type="search" id="forum-search" placeholder="Tìm bài viết hoặc chủ đề...">
+                </label>
+                <div class="teacher-chips" aria-label="Lọc bài viết">
+                    <button type="button" class="teacher-chip" data-filter="all" data-topic="" aria-pressed="true">Tất cả</button>
+                    <button type="button" class="teacher-chip" data-filter="all" data-topic="Lập trình &amp; AI" aria-pressed="false">Lập trình</button>
+                    <button type="button" class="teacher-chip" data-filter="all" data-topic="Robot &amp; tự động hóa" aria-pressed="false">Robot</button>
+                    <button type="button" class="teacher-chip" data-filter="all" data-topic="Thiết kế &amp; in 3D" aria-pressed="false">In 3D</button>
+                    <button type="button" class="teacher-chip" data-filter="saved" data-topic="" aria-pressed="false">Đã lưu</button>
+                </div>
+                <button type="button" class="btn-primary teacher-write-post" id="write-post"><span aria-hidden="true">+</span> Viết bài</button>
+            </div>
+        </div>
+        <div class="teacher-columns">
+            <section class="teacher-stack">
+                <p class="sr-only" id="forum-count" aria-live="polite"></p>
+                <div class="teacher-stack" id="forum-list">Đang tải bài viết…</div>
+                <button type="button" class="btn-secondary teacher-load-more" id="forum-more" hidden>Tải thêm bài viết</button>
+            </section>
+            <aside class="teacher-stack">
+                <section class="card">
+                    <h2>Chủ đề nổi bật</h2>
+                    <div id="forum-topics"></div>
+                </section>
+                <section class="card">
+                    <h2>Cùng xây dựng cộng đồng STEM</h2>
+                    <p>Trao đổi lịch sự, tôn trọng thầy cô và bạn bè.</p>
+                    <p>Nêu rõ câu hỏi, các bước đã thử và kết quả.</p>
+                    <p>Chia sẻ nội dung liên quan đến học tập và nghiên cứu.</p>
+                    <small>Bài viết được quản lý kiểm duyệt theo nội quy của trường.</small>
+                </section>
+            </aside>
+        </div>
+    </div>
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/components/dialog.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/teacher_common.js"></script>
+    <script src="/js/components/back-to-top.js"></script>
+    <script src="/js/teacher_forum.js"></script>
+</body>
+</html>

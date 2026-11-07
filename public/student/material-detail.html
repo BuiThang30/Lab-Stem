@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chi tiết tài liệu - Học sinh</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/teacher.css">
+    <link rel="stylesheet" href="/css/student.css">
+</head>
+<body class="teacher-page student-page">
+    <div id="app-shell" data-role="student" data-active="materials" data-title="Chi tiết tài liệu">
+        <div class="teacher-message" id="page-message" role="status" tabindex="-1" hidden></div>
+        <div class="teacher-page-header">
+            <header class="teacher-heading">
+                <div>
+                    <h1 id="doc-title">Chi tiết tài liệu</h1>
+                    <p id="doc-subtitle">Đang tải…</p>
+                </div>
+            </header>
+            <div class="student-filters">
+                <div class="teacher-chips" id="doc-chips" aria-label="Phạm vi tài liệu"></div>
+                <div class="teacher-actions doc-actions">
+                    <button type="button" class="btn-secondary" id="doc-save" aria-pressed="false">Lưu tài liệu</button>
+                    <a class="btn-secondary" id="doc-download" href="#">Tải xuống</a>
+                </div>
+            </div>
+        </div>
+
+        <div id="doc-body" hidden>
+            <div class="loan-detail">
+                <section class="card doc-preview" aria-label="Xem trước tài liệu" id="doc-preview"></section>
+                <aside class="card loan-side" aria-labelledby="doc-info-title">
+                    <h2 class="borrow-section-title" id="doc-info-title">Thông tin tài liệu</h2>
+                    <dl class="loan-rows" id="doc-info"></dl>
+                    <a class="btn-secondary" href="/student/materials">Về thư viện</a>
+                </aside>
+            </div>
+        </div>
+    </div>
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/components/dialog.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/teacher_common.js"></script>
+    <script src="/js/components/back-to-top.js"></script>
+    <script src="/js/student_material_detail.js"></script>
+</body>
+</html>

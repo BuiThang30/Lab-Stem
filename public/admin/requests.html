@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yêu cầu chờ duyệt - Quản trị viên</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/requests.css">
+</head>
+<body>
+    <div id="app-shell" data-role="admin" data-active="requests" data-title="Yêu cầu chờ duyệt">
+
+        <header class="page-head">
+            <div class="page-head-title">
+                <h1>Yêu cầu chờ duyệt</h1>
+                <p>Kiểm tra mục đích, thời gian và khả dụng trước khi đồng ý hoặc từ chối.</p>
+            </div>
+            <div class="filter-row">
+                <div class="tabs" role="tablist">
+                    <button type="button" class="tab active" role="tab" data-tab="pending" id="tab-pending">Chờ duyệt</button>
+                    <button type="button" class="tab" role="tab" data-tab="processed" id="tab-processed">Đã xử lý</button>
+                </div>
+                <input class="search" id="search" type="search" placeholder="Tìm mã phiếu, họ tên hoặc lớp…" aria-label="Tìm mã phiếu, họ tên hoặc lớp">
+                <button type="button" class="chip active" data-type="all">Tất cả</button>
+                <button type="button" class="chip" data-type="equipment">Thiết bị</button>
+                <button type="button" class="chip" data-type="room">Phòng học</button>
+            </div>
+        </header>
+
+        <div class="list-meta" id="list-meta" aria-live="polite"></div>
+
+        <div class="req-table">
+            <div class="req-row head">
+                <span>Người yêu cầu</span><span>Nội dung</span><span>Thời gian sử dụng</span><span>Trạng thái</span><span>Thao tác</span>
+            </div>
+            <div id="req-body"></div>
+        </div>
+
+        <button type="button" class="to-top" id="to-top" aria-label="Về đầu trang">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+        </button>
+
+    </div>
+
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/admin_requests.js"></script>
+</body>
+</html>

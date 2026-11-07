@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý tài khoản - Quản trị viên</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/accounts.css">
+</head>
+<body>
+    <!-- Sidebar, topbar, footer do app-shell.js dựng. Trang chỉ viết phần nội dung riêng. -->
+    <div id="app-shell" data-role="admin" data-active="accounts" data-title="Quản lý tài khoản">
+
+        <header class="page-band">
+            <div class="page-heading">
+                <div class="page-heading-text">
+                    <h1>Quản lý tài khoản</h1>
+                    <p>Tạo tài khoản, cấp lại mật khẩu và cập nhật thông tin do nhà trường quản lý.</p>
+                </div>
+                <div class="page-heading-actions">
+                    <a class="btn-secondary lg" href="/admin/accounts-import">Nhập từ bảng tính</a>
+                    <a class="btn-primary" href="/admin/accounts-new">Tạo tài khoản</a>
+                </div>
+            </div>
+
+            <div class="filter-bar" role="group" aria-label="Tìm kiếm và lọc tài khoản">
+                <label class="search-box">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <input type="search" id="acc-search" placeholder="Tìm tên, lớp hoặc tên đăng nhập…" aria-label="Tìm tên, lớp hoặc tên đăng nhập" maxlength="80" autocomplete="off">
+                </label>
+                <button type="button" class="chip" data-filter="all" aria-pressed="true">Tất cả</button>
+                <button type="button" class="chip" data-filter="student" aria-pressed="false">Học sinh</button>
+                <button type="button" class="chip" data-filter="teacher" aria-pressed="false">Giáo viên</button>
+                <button type="button" class="chip" data-filter="inactive" aria-pressed="false">Ngừng hoạt động</button>
+            </div>
+        </header>
+
+        <p class="list-meta" id="acc-summary" aria-live="polite">Đang tải danh sách…</p>
+
+        <div class="acc-table" id="acc-table" aria-busy="true">
+            <div class="acc-head" role="row">
+                <div>Họ tên &amp; tài khoản</div>
+                <div>Vai trò / lớp</div>
+                <div>Thông tin liên hệ</div>
+                <div>Trạng thái</div>
+                <div>Thao tác</div>
+            </div>
+            <div id="acc-list"></div>
+        </div>
+
+        <p class="list-meta" id="acc-count"></p>
+        <nav class="pager" id="acc-pager" aria-label="Phân trang" hidden></nav>
+    </div>
+
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/components/dialog.js"></script>
+    <script src="/js/components/dialogs.js"></script>
+    <script src="/js/components/back-to-top.js"></script>
+    <script src="/js/accounts_common.js"></script>
+    <script src="/js/admin_accounts.js"></script>
+</body>
+</html>

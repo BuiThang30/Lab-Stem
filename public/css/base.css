@@ -1,0 +1,85 @@
+/* ===== base.css — dùng chung cho MỌI trang (admin / teacher / student) =====
+   Chứa: reset + design tokens. Mọi file css khác chỉ dùng var(--...) từ đây. */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+img,
+svg {
+    display: block;
+}
+
+button,
+input,
+textarea,
+select {
+    border: none;
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-align: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+ul,
+ol {
+    list-style: none;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+:root {
+    --surface-subtle: #f9fafb;
+    --surface-default: #fcfcfc;
+    --surface-muted: #f2f4f7;
+    --border-subtle: #e4e7ec;
+    --border-default: #c5cad1;
+    --text-primary: #101828;
+    --text-secondary: #475467;
+    --text-muted: #667085;
+    --text-inverse: #fcfcfc;
+    --action-default: #534cd9;
+    --action-hover: #443dcc;
+    --action-pressed: #3731ad;
+    --action-subtle: #f2f2ff;
+    --action-tint: #e5e5ff;
+    --action-text: #443dcc;
+    --status-warning-bg: #fffaeb;
+    --status-warning-text: #b54708;
+    --status-error-bg: #fef3f2;
+    --status-error-text: #b42318;
+    --danger: #d92d20;
+    --danger-hover: #b42318;
+    --space-4: 4px;
+    --space-6: 6px;
+    --space-8: 8px;
+    --space-12: 12px;
+    --space-16: 16px;
+    --space-20: 20px;
+    --space-24: 24px;
+    --space-32: 32px;
+    --radius-8: 8px;
+    --radius-12: 12px;
+    --radius-16: 16px;
+    --radius-999: 999px;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    color: var(--text-primary);
+}

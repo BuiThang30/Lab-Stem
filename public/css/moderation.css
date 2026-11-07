@@ -1,0 +1,99 @@
+/* ===== moderation.css — trang Kiểm duyệt diễn đàn ===== */
+
+.mod-banner:empty { display: none; }
+.mod-list { display: flex; flex-direction: column; gap: var(--space-24); }
+
+.mod-search {
+    width: 300px; max-width: 100%;
+    display: flex; align-items: center; gap: var(--space-8);
+    padding: 0 var(--space-12);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-8);
+    background: var(--surface-default);
+    color: var(--text-muted);
+}
+.mod-search:focus-within { outline: 2px solid var(--action-default); outline-offset: -1px; border-color: var(--action-default); }
+.mod-search svg { flex-shrink: 0; }
+.mod-search input {
+    flex: 1; min-width: 0; padding: var(--space-12) 0;
+    font-size: 14px; line-height: 20px; color: var(--text-primary);
+}
+.mod-search input::placeholder { color: var(--text-muted); }
+.mod-search input:focus { outline: none; }
+
+/* Một dòng = bài viết (trái) + bảng báo cáo / thao tác (phải) */
+.mod-item { display: flex; align-items: flex-start; gap: var(--space-24); }
+
+.mod-post {
+    flex: 1 1 0; min-width: 0;
+    display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-16);
+    padding: var(--space-20);
+    border-radius: var(--radius-12);
+    background: var(--surface-default);
+    border: 1px solid var(--border-subtle);
+}
+.mod-author { align-self: stretch; display: flex; align-items: center; gap: var(--space-12); }
+.mod-avatar {
+    flex-shrink: 0; width: 40px; height: 40px;
+    display: flex; justify-content: center; align-items: center;
+    border-radius: var(--radius-999);
+    background: var(--action-tint); color: var(--action-text);
+    font-size: 14px; line-height: 20px; font-weight: 600;
+}
+.mod-who { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.mod-name { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
+.mod-meta { font-size: 12px; line-height: 18px; color: var(--text-muted); }
+.mod-title { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
+.mod-body { font-size: 14px; line-height: 20px; color: var(--text-secondary); overflow-wrap: anywhere; white-space: pre-line; }
+.mod-topic { display: inline-block; padding: var(--space-4) var(--space-8); border-radius: var(--radius-999); background: var(--action-subtle); color: var(--action-text); font-size: 12px; line-height: 18px; font-weight: 500; }
+.mod-rule { align-self: stretch; height: 1px; background: var(--border-subtle); }
+
+.mod-stats { align-self: stretch; display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-12); }
+.mod-pill {
+    display: inline-flex; align-items: center;
+    padding: var(--space-8);
+    border-radius: var(--radius-999);
+    border: 1px solid var(--border-default);
+    background: var(--surface-default);
+    font-size: 12px; line-height: 18px; font-weight: 500; color: var(--text-secondary);
+}
+.mod-comments-btn {
+    padding: var(--space-8) var(--space-16);
+    border-radius: var(--radius-8);
+    border: 1px solid var(--border-default);
+    background: var(--surface-default);
+    font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-secondary);
+}
+.mod-comments-btn:hover { background: var(--surface-muted); }
+.mod-comments-btn[aria-expanded="true"] { background: var(--action-tint); }
+.mod-comments-btn:focus-visible { outline: 2px solid var(--action-pressed); outline-offset: -2px; }
+
+.mod-comments { align-self: stretch; display: flex; flex-direction: column; gap: var(--space-12); }
+.mod-comments:empty { display: none; }
+.mod-comment { padding: var(--space-12); border-radius: var(--radius-8); background: var(--surface-subtle); border: 1px solid var(--border-subtle); }
+.mod-comment-head { font-size: 12px; line-height: 18px; color: var(--text-muted); }
+.mod-comment-head b { color: var(--text-primary); font-weight: 600; }
+.mod-comment p { margin-top: var(--space-4); font-size: 14px; line-height: 20px; color: var(--text-secondary); overflow-wrap: anywhere; white-space: pre-line; }
+.mod-comments-empty { font-size: 14px; color: var(--text-muted); }
+
+.mod-side {
+    flex-shrink: 0; width: 368px;
+    display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-16);
+    padding: var(--space-24);
+    border-radius: var(--radius-12);
+    background: var(--surface-default);
+    border: 1px solid var(--border-subtle);
+}
+.mod-side .badge-success, .mod-side .badge-warning, .mod-side .badge-neutral { align-self: flex-start; }
+.mod-side-title { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
+.mod-side-text { font-size: 14px; line-height: 20px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.mod-side button { padding: var(--space-8) var(--space-16); }
+
+@media (max-width: 1100px) {
+    .mod-item { flex-direction: column; }
+    .mod-side { width: 100%; }
+}
+@media (max-width: 560px) {
+    .mod-post, .mod-side { padding: var(--space-16); }
+    .mod-search { width: 100%; }
+}

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thêm thiết bị vào kho - Quản trị viên</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/requests.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/handoffs.css">
+    <link rel="stylesheet" href="/css/inventory.css">
+</head>
+<body>
+    <div id="app-shell" data-role="admin" data-active="inventory" data-title="Thêm thiết bị vào kho">
+
+        <header class="page-head">
+            <div class="page-head-title">
+                <h1>Thêm thiết bị vào kho</h1>
+                <p>Ghi nhận thiết bị đã được nhà trường tiếp nhận. Không bao gồm quy trình đề xuất mua sắm.</p>
+            </div>
+        </header>
+
+        <div class="detail-grid">
+            <form class="card inv-form" id="inv-form" novalidate>
+                <label class="field"><span>Tên thiết bị *</span>
+                    <input type="text" id="f-name" placeholder="Nhập tên thiết bị" maxlength="120" autocomplete="off"></label>
+                <div class="field-row">
+                    <label class="field"><span>Mã thiết bị *</span>
+                        <input type="text" id="f-code" placeholder="Nhập mã thiết bị" maxlength="40" autocomplete="off"></label>
+                    <label class="field"><span>Lĩnh vực *</span>
+                        <select id="f-category"></select></label>
+                </div>
+                <label class="field"><span>Mô tả ngắn</span>
+                    <textarea id="f-description" placeholder="Nhập mô tả ngắn" maxlength="1000" rows="4"></textarea></label>
+                <label class="field"><span>Thông số kỹ thuật</span>
+                    <textarea id="f-specs" placeholder="Nhập thông số kỹ thuật" maxlength="1000" rows="4"></textarea></label>
+                <div class="field-row">
+                    <label class="field"><span>Số lượng nhập *</span>
+                        <input type="number" inputmode="numeric" id="f-quantity" placeholder="Nhập số lượng nhập" min="1" max="9999"></label>
+                    <label class="field"><span>Vị trí lưu trữ *</span>
+                        <input type="text" id="f-location" placeholder="Nhập vị trí lưu trữ" maxlength="120" autocomplete="off"></label>
+                </div>
+                <label class="field"><span>Ngày nhập kho *</span>
+                    <span class="inv-date">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>
+                        <input type="date" id="f-date">
+                    </span></label>
+                <label class="field"><span>Nguồn nhập / chứng từ</span>
+                    <input type="text" id="f-source" placeholder="Nhập nguồn nhập / chứng từ" maxlength="200" autocomplete="off"></label>
+                <div class="form-error" id="f-error" role="alert" hidden></div>
+                <button type="submit" class="btn-primary" id="btn-save">Lưu thiết bị</button>
+            </form>
+
+            <aside class="card inv-side">
+                <h2>Ảnh minh họa</h2>
+                <div id="img-zone-wrap">
+                    <div class="dropzone" id="dz" tabindex="0" role="button" aria-label="Chọn ảnh minh họa">
+                        <span class="dz-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9.5A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5Z"/><path d="M9 14h6M9 17h4M9 10.5h2"/></svg></span>
+                        <span class="dz-title">Chọn tệp hoặc kéo thả vào đây</span>
+                        <span class="dz-sub">JPG, PNG · Tối đa 5 MB</span>
+                        <input type="file" id="f-image" accept="image/png,image/jpeg">
+                    </div>
+                </div>
+                <div class="inv-preview" id="img-preview" hidden>
+                    <div class="inv-preview-img" id="img-preview-box" role="img" aria-label="Ảnh minh họa đã chọn"></div>
+                    <div class="inv-preview-meta"><span id="img-name"></span><button type="button" class="inv-link-btn" id="img-remove">Xóa ảnh</button></div>
+                </div>
+                <div class="inv-img-error" id="img-error" role="alert" hidden></div>
+                <p>Dùng ảnh rõ nền, đúng mẫu và có thể nhận diện thiết bị.</p>
+                <p class="small">Sau khi lưu, số lượng được cập nhật trong kho và sẵn sàng cho các yêu cầu mới.</p>
+            </aside>
+        </div>
+
+    </div>
+
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/admin_inventory_new.js"></script>
+</body>
+</html>

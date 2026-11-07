@@ -1,0 +1,300 @@
+/* ===== admin.css — layout của shell (sidebar + topbar + vùng nội dung) và các block của trang admin =====
+   Tokens/reset nằm ở base.css; nút/modal/chuông nằm ở components.css. */
+
+.admin-layout {
+    width: 100%;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    background-color: var(--surface-subtle);
+    font-family: 'Inter', sans-serif;
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+    position: sticky;
+    top: 0;
+    width: 240px;
+    height: 100vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-24);
+    padding: var(--space-16);
+    background-color: var(--surface-default);
+    border-right: 1px solid var(--border-subtle);
+    flex-shrink: 0;
+}
+
+.brand {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+}
+
+.brand-name {
+    font-size: 24px;
+    line-height: 32px;
+    font-weight: 600;
+}
+
+.brand-sub {
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--text-muted);
+}
+
+.nav-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+}
+
+.nav-group-label {
+    padding-bottom: var(--space-8);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    padding: var(--space-12);
+    border-radius: var(--radius-8);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    transition: background-color 0.15s ease-out;
+}
+
+.nav-item:hover {
+    background-color: var(--surface-muted);
+}
+
+.nav-item:focus-visible {
+    outline: 2px solid var(--action-default);
+    outline-offset: -2px;
+}
+
+.nav-item.active {
+    background-color: var(--action-subtle);
+    color: var(--action-text);
+}
+
+.sidebar-spacer {
+    flex: 1;
+}
+
+.sidebar-tip {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    padding: var(--space-12);
+    border-radius: var(--radius-12);
+    border: 1px solid var(--border-subtle);
+    background: var(--surface-default);
+}
+
+.sidebar-tip-title {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.sidebar-tip-text {
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--text-secondary);
+}
+
+.avatar {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: var(--radius-999);
+    background-color: var(--action-tint);
+    color: var(--action-text);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-weight: 600;
+}
+
+.user-identity {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.user-name {
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.user-role {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* ---------- Main + Topbar ---------- */
+.main-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.top-bar {
+    height: 72px;
+    display: flex;
+    align-items: center;
+    padding: 0 var(--space-32);
+    background-color: var(--surface-default);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.crumb {
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.crumb-sep {
+    margin: 0 var(--space-8);
+    color: var(--text-muted);
+}
+
+.crumb-current {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.top-bar-spacer {
+    flex: 1;
+}
+
+.page-content {
+    padding: var(--space-32);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-24);
+}
+
+.footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: var(--space-32);
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+/* ---------- Block riêng của trang Tổng quan ---------- */
+.stats-grid {
+    display: flex;
+    gap: var(--space-24);
+}
+
+.stat-card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    padding: var(--space-20);
+    border-radius: var(--radius-12);
+    background-color: var(--surface-default);
+    border: 1px solid var(--border-subtle);
+}
+
+.table-wrapper {
+    border-radius: var(--radius-12);
+    background-color: var(--surface-default);
+    border: 1px solid var(--border-subtle);
+    overflow: hidden;
+}
+
+.table-header {
+    display: flex;
+    padding: var(--space-16);
+    background-color: var(--surface-subtle);
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.table-row {
+    display: flex;
+    padding: var(--space-16);
+    border-bottom: 1px solid var(--border-subtle);
+    align-items: center;
+    font-size: 14px;
+}
+
+.table-row:last-child {
+    border-bottom: none;
+}
+
+.badge-warning {
+    padding: var(--space-4) var(--space-8);
+    border-radius: var(--radius-999);
+    font-size: 12px;
+    font-weight: 500;
+    background-color: var(--status-warning-bg);
+    color: var(--status-warning-text);
+    display: inline-block;
+}
+
+.badge-error {
+    padding: var(--space-4) var(--space-8);
+    border-radius: var(--radius-999);
+    font-size: 12px;
+    font-weight: 500;
+    background-color: var(--status-error-bg);
+    color: var(--status-error-text);
+    display: inline-block;
+}
+
+.ops-section {
+    display: flex;
+    gap: var(--space-24);
+}
+
+.ops-card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-16);
+    padding: var(--space-24);
+    border-radius: var(--radius-12);
+    background-color: var(--surface-default);
+    border: 1px solid var(--border-subtle);
+}
+
+/* ---------- Trang Hồ sơ cá nhân ---------- */
+.profile-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 368px;
+    gap: var(--space-24);
+    align-items: start;
+}
+
+.profile-form { max-width: 744px; }
+
+.security-card { gap: var(--space-16); }
+.security-card h2 { font-size: 16px; line-height: 24px; font-weight: 600; }
+.security-card p { font-size: 14px; line-height: 20px; color: var(--text-secondary); }
+.security-card .note { font-size: 12px; line-height: 18px; }
+.security-card .btn-secondary,
+.security-card .btn-danger { align-self: flex-start; }
+
+@media (max-width: 1100px) {
+    .profile-grid { grid-template-columns: 1fr; }
+}

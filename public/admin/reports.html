@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Báo cáo vận hành - Quản trị viên</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/requests.css">
+    <link rel="stylesheet" href="/css/handoffs.css">
+    <link rel="stylesheet" href="/css/reports.css">
+</head>
+<body>
+    <div id="app-shell" data-role="admin" data-active="reports" data-title="Báo cáo vận hành">
+
+        <header class="page-head">
+            <div class="rp-head-row">
+                <div class="page-head-title">
+                    <h1>Báo cáo vận hành</h1>
+                    <p>Tổng hợp kiểm kê, nhập kho, bảo dưỡng và nhật ký sử dụng phòng lab.</p>
+                </div>
+                <a class="btn-primary rp-btn-link" href="/admin/report-new">Lập báo cáo</a>
+            </div>
+            <div class="filter-row">
+                <div class="tabs" role="tablist" aria-label="Nhóm báo cáo">
+                    <button type="button" class="tab active" role="tab" data-tab="ops">Vận hành kho</button>
+                    <button type="button" class="tab" role="tab" data-tab="logbook">Sổ đầu bài</button>
+                </div>
+                <input class="search" id="search" type="search" placeholder="Tìm mã hoặc tên báo cáo…" aria-label="Tìm mã hoặc tên báo cáo">
+                <label class="chip chip-select active" id="chip-month">
+                    <select id="f-month" aria-label="Chọn tháng"></select>
+                </label>
+                <label class="chip chip-select" id="chip-type">
+                    <select id="f-type" aria-label="Lọc theo loại báo cáo">
+                        <option value="all">Tất cả loại</option>
+                        <option value="inventory">Kiểm kê</option>
+                        <option value="maintenance">Bảo dưỡng</option>
+                        <option value="stock_in">Nhập kho</option>
+                    </select>
+                </label>
+            </div>
+        </header>
+
+        <div class="rp-banner" id="rp-banner" role="status"></div>
+
+        <div class="rp-stats">
+            <div class="rp-stat">
+                <span class="rp-stat-label">Phiếu mượn hoàn tất</span>
+                <span class="rp-stat-value ok" id="s-loans">00</span>
+                <span class="rp-stat-sub" id="s-loans-sub">Trong tháng</span>
+            </div>
+            <div class="rp-stat">
+                <span class="rp-stat-label">Lượt sử dụng phòng</span>
+                <span class="rp-stat-value" id="s-rooms">00</span>
+                <span class="rp-stat-sub">Theo lịch đã kết thúc</span>
+            </div>
+            <div class="rp-stat">
+                <span class="rp-stat-label">Sự cố đã xử lý</span>
+                <span class="rp-stat-value warn" id="s-issues">00</span>
+                <span class="rp-stat-sub" id="s-issues-sub">Còn 0 sự cố đang mở</span>
+            </div>
+        </div>
+
+        <div class="req-table rp-table">
+            <div class="req-row head" id="rp-head"></div>
+            <div id="rp-body"></div>
+        </div>
+
+        <div class="ho-foot">
+            <div class="list-meta" id="list-meta" aria-live="polite"></div>
+            <nav class="pager" id="pager" aria-label="Phân trang" hidden></nav>
+        </div>
+
+        <button type="button" class="to-top" id="to-top" aria-label="Về đầu trang">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+        </button>
+
+    </div>
+
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/admin_reports.js"></script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+/* ===== inventory.css — Kho thiết bị (danh sách · thêm thiết bị · chi tiết) =====
+   Dùng kèm requests.css (page-head, chip, search, req-table, badge, info-row, alert),
+   handoffs.css (pager) và components/dialog.css (select, textarea, dropzone). */
+
+.page-head-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-16); flex-wrap: wrap; }
+.page-head-row .btn-primary { flex-shrink: 0; }
+a.btn-primary.as-link, a.btn-secondary.as-link { display: inline-block; text-align: center; }
+
+/* ---------- Thẻ số liệu ---------- */
+.inv-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-24); }
+.inv-stat {
+    display: flex; flex-direction: column; gap: var(--space-12);
+    padding: var(--space-20);
+    border-radius: var(--radius-12);
+    background: var(--surface-default);
+    border: 1px solid var(--border-subtle);
+}
+.inv-stat-label { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--text-secondary); }
+.inv-stat-value { font-size: 32px; line-height: 36px; font-weight: 600; color: var(--action-text); }
+.inv-stat-value.ok { color: var(--status-success-text, #027a48); }
+.inv-stat-value.warn { color: var(--status-warning-text, #b54708); }
+.inv-stat-sub { font-size: 12px; line-height: 18px; color: var(--text-muted); }
+
+/* ---------- Bảng thiết bị ---------- */
+.inv-table .req-row { grid-template-columns: minmax(220px, 1fr) 160px 120px 180px 120px; }
+.inv-table .req-row:not(.head) { padding-block: var(--space-16); }
+.inv-name { font-size: 14px; line-height: 20px; font-weight: 500; }
+.inv-cell-text { font-size: 14px; line-height: 20px; color: var(--text-primary); }
+.inv-action { display: inline-block; align-self: flex-start; }
+.inv-table .badge-success, .inv-table .badge-warning, .inv-table .badge-error, .inv-table .badge-neutral { align-self: flex-start; }
+
+/* ---------- Thêm thiết bị ---------- */
+.inv-form { gap: var(--space-20); }
+.inv-form #f-code:not(:placeholder-shown) { text-transform: uppercase; }
+.inv-form .field input,
+.inv-form .field select,
+.inv-form .field textarea { width: 100%; }
+.inv-form .field-row { gap: var(--space-16); }
+.inv-date {
+    display: flex; align-items: center; gap: var(--space-8);
+    padding: 0 var(--space-12);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-8);
+    background: var(--surface-default);
+    color: var(--text-secondary);
+}
+.inv-date svg { flex-shrink: 0; }
+.inv-date input { border: 0 !important; background: transparent; padding-inline: 0 !important; flex: 1; min-width: 0; }
+.inv-date input:focus { outline: none !important; }
+.inv-date:focus-within { outline: 2px solid var(--action-default); outline-offset: -1px; border-color: var(--action-default); }
+.inv-side { gap: var(--space-16); }
+.inv-side h2 { font-size: 16px; line-height: 24px; font-weight: 600; }
+.inv-side p { font-size: 14px; line-height: 20px; color: var(--text-secondary); }
+.inv-side p.small { font-size: 12px; line-height: 18px; }
+.inv-form .btn-primary { align-self: flex-start; }
+.inv-form .form-error { font-size: 12px; line-height: 18px; color: var(--status-error-text); }
+.inv-preview { display: flex; flex-direction: column; gap: var(--space-12); }
+.inv-preview-img {
+    height: 192px; border-radius: var(--radius-12);
+    border: 1px solid var(--border-default);
+    background: var(--surface-subtle) center / contain no-repeat;
+}
+.inv-preview-meta { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); font-size: 12px; line-height: 18px; color: var(--text-secondary); }
+.inv-preview-meta span { overflow-wrap: anywhere; }
+.inv-link-btn { font-size: 12px; line-height: 18px; font-weight: 600; color: var(--action-text); flex-shrink: 0; }
+.inv-link-btn:hover { text-decoration: underline; }
+.inv-img-error { font-size: 12px; line-height: 18px; color: var(--status-error-text); }
+
+/* ---------- Chi tiết thiết bị ---------- */
+.inv-detail { display: flex; flex-direction: column; gap: var(--space-24); }
+.inv-detail[hidden] { display: none; }
+#d-banner:empty { display: none; }
+.inv-detail-grid { display: grid; grid-template-columns: 368px minmax(0, 1fr); gap: var(--space-24); align-items: start; }
+.inv-eq { gap: var(--space-16); padding: var(--space-20); }
+.inv-eq-id { display: flex; flex-direction: column; align-items: center; gap: var(--space-12); }
+.inv-eq-img {
+    align-self: stretch; height: 192px; border-radius: var(--radius-12);
+    background: var(--surface-subtle) center / contain no-repeat;
+    display: flex; align-items: center; justify-content: center; flex-direction: column; gap: var(--space-8);
+    color: var(--text-muted); font-size: 12px; line-height: 18px;
+}
+.inv-eq-name { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--text-primary); }
+.inv-eq-code { font-size: 12px; line-height: 18px; color: var(--text-muted); }
+.inv-eq-text { font-size: 14px; line-height: 20px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.inv-eq-desc { font-size: 12px; line-height: 18px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.inv-avail { display: flex; align-items: center; gap: var(--space-8); }
+.inv-avail strong { font-size: 24px; line-height: 32px; font-weight: 600; color: var(--action-text); }
+.inv-avail span { font-size: 12px; line-height: 18px; color: var(--text-secondary); }
+.inv-info { gap: var(--space-20); }
+.inv-info h2 { font-size: 16px; line-height: 24px; font-weight: 600; }
+.inv-history { display: flex; flex-direction: column; gap: var(--space-12); font-size: 14px; line-height: 20px; color: var(--text-secondary); }
+.inv-info .btn-secondary { align-self: flex-start; }
+
+@media (max-width: 1100px) {
+    .inv-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .inv-table .req-row { grid-template-columns: 1fr 1fr; }
+    .inv-table .req-row.head { display: none; }
+    .inv-detail-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) { .inv-stats { grid-template-columns: 1fr; } }

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tài liệu học tập - Học sinh</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/teacher.css">
+    <link rel="stylesheet" href="/css/student.css">
+</head>
+<body class="teacher-page student-page">
+    <div id="app-shell" data-role="student" data-active="materials" data-title="Tài liệu học tập">
+        <div class="teacher-message" id="page-message" role="status" tabindex="-1" hidden></div>
+        <div class="teacher-page-header">
+            <header class="teacher-heading">
+                <div>
+                    <h1>Tài liệu học tập</h1>
+                    <p>Tài liệu do giáo viên chia sẻ cho lớp của bạn và tài liệu công khai trong trường.</p>
+                </div>
+            </header>
+            <div class="student-filters">
+                <div class="teacher-tabs" role="group" aria-label="Phạm vi tài liệu">
+                    <button type="button" class="teacher-tab" data-filter="all" aria-pressed="true">Tất cả</button>
+                    <button type="button" class="teacher-tab" data-filter="saved" aria-pressed="false">Đã lưu</button>
+                </div>
+                <input class="student-search" type="search" id="material-search" placeholder="Tìm tên tài liệu hoặc buổi học…" aria-label="Tìm tên tài liệu hoặc buổi học" maxlength="100">
+                <div class="teacher-chips" role="group" aria-label="Lọc theo định dạng">
+                    <button type="button" class="teacher-chip" data-format="" aria-pressed="true">Tất cả định dạng</button>
+                    <button type="button" class="teacher-chip" data-format="PDF" aria-pressed="false">PDF</button>
+                    <button type="button" class="teacher-chip" data-format="Word" aria-pressed="false">Word</button>
+                    <button type="button" class="teacher-chip" data-format="PowerPoint" aria-pressed="false">PowerPoint</button>
+                    <button type="button" class="teacher-chip" data-format="Excel" aria-pressed="false">Excel</button>
+                </div>
+            </div>
+        </div>
+
+        <p class="student-count" id="material-count" aria-live="polite">Đang tải…</p>
+        <div class="teacher-grid sched-docs" id="materials-list"><p class="teacher-empty">Đang tải tài liệu…</p></div>
+        <button type="button" class="btn-secondary" id="materials-more" hidden>Xem thêm tài liệu</button>
+        <p class="student-count" id="material-end" hidden>Bạn đã xem hết nội dung.</p>
+    </div>
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/components/dialog.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/teacher_common.js"></script>
+    <script src="/js/components/back-to-top.js"></script>
+    <script src="/js/student_materials.js"></script>
+</body>
+</html>

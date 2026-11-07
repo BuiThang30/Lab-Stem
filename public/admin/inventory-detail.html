@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chi tiết thiết bị - Quản trị viên</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/requests.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/handoffs.css">
+    <link rel="stylesheet" href="/css/inventory.css">
+</head>
+<body>
+    <div id="app-shell" data-role="admin" data-active="inventory" data-title="Chi tiết thiết bị">
+
+        <header class="page-head">
+            <div class="page-head-row">
+                <div class="page-head-title">
+                    <h1 id="d-title">Chi tiết thiết bị</h1>
+                    <p id="d-sub"></p>
+                </div>
+                <button type="button" class="btn-primary" id="btn-edit" hidden>Chỉnh sửa thiết bị</button>
+            </div>
+        </header>
+
+        <div id="detail" class="inv-detail" hidden>
+            <div id="d-banner"></div>
+            <div class="inv-stats" aria-label="Số lượng thiết bị">
+                <div class="inv-stat"><span class="inv-stat-label">Tổng số lượng</span><span class="inv-stat-value" id="s-total">00</span><span class="inv-stat-sub">Theo sổ kho</span></div>
+                <div class="inv-stat"><span class="inv-stat-label">Khả dụng</span><span class="inv-stat-value ok" id="s-available">00</span><span class="inv-stat-sub">Sẵn sàng cho mượn</span></div>
+                <div class="inv-stat"><span class="inv-stat-label">Đang mượn</span><span class="inv-stat-value" id="s-borrowing">00</span><span class="inv-stat-sub">Theo phiếu đã bàn giao</span></div>
+                <div class="inv-stat"><span class="inv-stat-label">Đang kiểm tra</span><span class="inv-stat-value warn" id="s-stopped">00</span><span class="inv-stat-sub">Tạm ngừng cho mượn</span></div>
+            </div>
+            <div class="inv-detail-grid">
+                <section class="card inv-eq" id="d-card"></section>
+                <section class="card inv-info" id="d-info"></section>
+            </div>
+        </div>
+
+        <div class="card" id="d-error" hidden>
+            <p class="req-empty" id="d-error-text">Không tải được thiết bị.</p>
+            <a class="btn-secondary as-link" href="/admin/inventory" style="align-self:center">Về kho thiết bị</a>
+        </div>
+
+    </div>
+
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/components/dialog.js"></script>
+    <script src="/js/components/dialogs.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/admin_inventory_detail.js"></script>
+</body>
+</html>

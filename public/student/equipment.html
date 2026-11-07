@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thiết bị - Học sinh</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/teacher.css">
+    <link rel="stylesheet" href="/css/student.css">
+</head>
+<body class="teacher-page student-page">
+    <div id="app-shell" data-role="student" data-active="equipment" data-title="Thiết bị">
+        <div class="teacher-message" id="page-message" role="status" tabindex="-1" hidden></div>
+        <div class="teacher-page-header">
+            <header class="teacher-heading">
+                <div>
+                    <h1>Thiết bị</h1>
+                    <p>Tìm thiết bị cho bài thực hành hoặc dự án của bạn.</p>
+                </div>
+                <div class="teacher-actions">
+                    <button type="button" class="btn-secondary" id="open-cart">Phiếu mượn (0)</button>
+                    <button type="button" class="btn-primary" id="equipment-suggest">Gợi ý từ ý tưởng</button>
+                </div>
+            </header>
+            <div class="student-filters">
+                <input class="student-search" type="search" id="equipment-search" placeholder="Tìm tên hoặc mã thiết bị…" aria-label="Tìm tên hoặc mã thiết bị" maxlength="100">
+                <div class="teacher-chips" id="equipment-chips" role="group" aria-label="Lọc thiết bị"></div>
+            </div>
+        </div>
+
+        <p class="student-count" id="equipment-count" aria-live="polite">Đang tải…</p>
+        <div class="teacher-grid" id="equipment-list">
+            <p class="teacher-empty">Đang tải thiết bị…</p>
+        </div>
+        <button type="button" class="btn-secondary teacher-load-more" id="equipment-more" hidden>Xem thêm thiết bị</button>
+
+        <div class="student-note" role="note">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+            <div>
+                <strong>Mượn thiết bị trong trường</strong>
+                <p>Số lượng khả dụng được kiểm tra lại khi duyệt yêu cầu. Thiết bị bảo dưỡng hoặc hết hàng không thể thêm vào phiếu.</p>
+            </div>
+        </div>
+    </div>
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/components/dialog.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/teacher_common.js"></script>
+    <script src="/js/components/back-to-top.js"></script>
+    <script src="/js/borrow_cart.js"></script>
+    <script src="/js/student_equipment.js"></script>
+</body>
+</html>

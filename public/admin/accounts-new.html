@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tạo tài khoản - Quản trị viên</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/accounts.css">
+</head>
+<body>
+    <div id="app-shell" data-role="admin" data-active="accounts" data-title="Tạo tài khoản">
+
+        <header class="page-band">
+            <div class="page-heading">
+                <div class="page-heading-text">
+                    <h1>Tạo tài khoản</h1>
+                    <p>Cấp tài khoản cho học sinh hoặc giáo viên. Người dùng đổi mật khẩu mặc định sau khi đăng nhập.</p>
+                </div>
+            </div>
+            <nav class="tabs" aria-label="Cách tạo tài khoản">
+                <span class="tab" aria-current="page">Tạo từng tài khoản</span>
+                <a class="tab" href="/admin/accounts-import">Nhập từ bảng tính</a>
+            </nav>
+        </header>
+
+        <form class="acc-grid" id="acc-form" novalidate>
+            <!-- Thông tin người dùng -->
+            <section class="card acc-card" aria-label="Thông tin người dùng">
+                <label class="field" for="f-role">
+                    <span>Vai trò *</span>
+                    <select id="f-role" name="role">
+                        <option value="student" selected>Học sinh</option>
+                        <option value="teacher">Giáo viên</option>
+                    </select>
+                    <span class="form-error" data-error-for="role" hidden></span>
+                </label>
+
+                <label class="field" for="f-name">
+                    <span>Họ và tên *</span>
+                    <input id="f-name" name="full_name" type="text" maxlength="100" autocomplete="off">
+                    <span class="form-error" data-error-for="full_name" hidden></span>
+                </label>
+
+                <div class="field-row">
+                    <label class="field" for="f-class" id="wrap-class">
+                        <span id="lbl-class">Lớp *</span>
+                        <select id="f-class" name="class_name">
+                            <option value="">Chọn lớp</option>
+                        </select>
+                        <span class="form-error" data-error-for="class_name" hidden></span>
+                    </label>
+                    <label class="field" for="f-username">
+                        <span>Tên đăng nhập *</span>
+                        <input id="f-username" name="username" type="text" maxlength="50" autocomplete="off" autocapitalize="none" spellcheck="false">
+                        <span class="form-error" data-error-for="username" hidden></span>
+                    </label>
+                </div>
+
+                <label class="field" for="f-email">
+                    <span>Email nhận thông tin</span>
+                    <input id="f-email" name="email" type="email" maxlength="120" autocomplete="off">
+                    <span class="form-error" data-error-for="email" hidden></span>
+                </label>
+
+                <label class="field" for="f-phone">
+                    <span>Số điện thoại</span>
+                    <input id="f-phone" name="phone" type="tel" placeholder="Nhập số điện thoại" maxlength="20" autocomplete="off">
+                    <span class="form-error" data-error-for="phone" hidden></span>
+                </label>
+
+                <div class="field-title lg" id="photo-title">Ảnh thẻ do nhà trường cung cấp</div>
+                <div class="dz-wrap">
+                    <div class="dropzone" id="photo-zone" tabindex="0" role="button" aria-labelledby="photo-title">
+                        <span class="dz-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg></span>
+                        <span class="dz-title">Chọn tệp hoặc kéo thả vào đây</span>
+                        <span class="dz-sub">Ảnh thẻ JPG, PNG · Tối đa 5 MB</span>
+                        <input type="file" id="f-photo" name="id_photo" accept="image/jpeg,image/png">
+                    </div>
+                    <span class="form-error" data-error-for="id_photo" hidden></span>
+                </div>
+            </section>
+
+            <!-- Hình thức cấp mật khẩu -->
+            <aside class="card acc-card tight" aria-label="Hình thức cấp mật khẩu">
+                <h2 class="card-title">Hình thức cấp mật khẩu</h2>
+
+                <fieldset class="choice-group" style="gap: var(--space-16);">
+                    <legend class="sr-only">Hình thức cấp mật khẩu</legend>
+                    <label class="choice"><input type="radio" name="password_mode" value="generate" checked><span>Tự tạo và hiển thị trực tiếp</span></label>
+                    <label class="choice"><input type="radio" name="password_mode" value="manual"><span>Quản trị viên tự đặt</span></label>
+                    <label class="choice"><input type="radio" name="password_mode" value="email"><span>Gửi thông tin qua email</span></label>
+                </fieldset>
+
+                <label class="field" for="f-password" id="wrap-password" hidden>
+                    <span>Mật khẩu tạm thời *</span>
+                    <input id="f-password" name="password" type="password" maxlength="72" autocomplete="new-password">
+                    <span class="form-error" data-error-for="password" hidden></span>
+                </label>
+
+                <p class="pw-note" id="pw-note">Mật khẩu được hiển thị sau khi tạo thành công. Chỉ cung cấp trực tiếp cho đúng người dùng.</p>
+
+                <label class="choice"><input type="checkbox" name="must_change_password" checked><span class="card-text sm">Yêu cầu đổi mật khẩu lần đầu.</span></label>
+
+                <div class="form-banner" id="form-banner" role="alert" hidden></div>
+
+                <div class="card-actions">
+                    <button type="submit" class="btn-primary" id="btn-submit">Tạo tài khoản</button>
+                    <a class="btn-secondary" href="/admin/accounts">Về danh sách tài khoản</a>
+                </div>
+            </aside>
+        </form>
+    </div>
+
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/components/dialog.js"></script>
+    <script src="/js/components/dialogs.js"></script>
+    <script src="/js/components/back-to-top.js"></script>
+    <script src="/js/accounts_common.js"></script>
+    <script src="/js/admin_accounts_new.js"></script>
+</body>
+</html>

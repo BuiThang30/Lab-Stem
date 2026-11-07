@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thiết bị - Giáo viên</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/teacher.css">
+</head>
+<body class="teacher-page">
+    <div id="app-shell" data-role="teacher" data-active="equipment" data-title="Thiết bị">
+        <div class="teacher-message" id="page-message" role="status" tabindex="-1" hidden></div>
+        <div class="teacher-page-header">
+            <header class="teacher-heading">
+                <div>
+                    <h1>Thiết bị</h1>
+                    <p>Tìm thiết bị cần dùng, gửi yêu cầu mượn và theo dõi phiếu của thầy.</p>
+                </div>
+                <a class="btn-secondary" href="#borrow-form" id="cart-count">Phiếu mượn (0)</a>
+            </header>
+            <div class="teacher-equipment-filters">
+                <div class="teacher-tabs" aria-label="Thiết bị và phiếu mượn">
+                    <button type="button" class="teacher-tab" data-view="catalog" aria-pressed="true">Kho thiết bị</button>
+                    <button type="button" class="teacher-tab" data-view="borrows" aria-pressed="false">Phiếu mượn của tôi</button>
+                </div>
+                <div class="teacher-toolbar">
+                    <label class="field teacher-search">
+                        <span class="sr-only">Tìm thiết bị</span>
+                        <input type="search" id="equipment-search" placeholder="Tìm tên hoặc mã thiết bị...">
+                    </label>
+                    <label class="field">
+                        <span class="sr-only">Danh mục</span>
+                        <select id="equipment-category">
+                            <option value="">Tất cả danh mục</option>
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span class="sr-only">Trạng thái</span>
+                        <select id="equipment-state">
+                            <option value="">Tất cả trạng thái</option>
+                            <option value="available">Có thể mượn</option>
+                            <option value="unavailable">Tạm ngừng cho mượn</option>
+                        </select>
+                    </label>
+                </div>
+                <button type="button" class="btn-secondary" id="equipment-suggest">Gợi ý thiết bị từ ý tưởng</button>
+            </div>
+        </div>
+        <section id="catalog-section" class="teacher-stack">
+            <p id="equipment-count" aria-live="polite"></p>
+            <div class="teacher-grid" id="equipment-list">Đang tải thiết bị…</div>
+            <button type="button" class="btn-secondary teacher-load-more" id="equipment-more" hidden>Tải thêm thiết bị</button>
+        </section>
+        <section id="borrow-history" class="teacher-grid" hidden></section>
+        <form class="card" id="borrow-form">
+            <h2>Phiếu yêu cầu mượn thiết bị</h2>
+            <p id="cart-summary">0 loại thiết bị đã chọn</p>
+            <div id="borrow-error" class="form-error" role="alert" tabindex="-1" hidden></div>
+            <div id="cart-items">
+                <p class="teacher-empty">Chưa chọn thiết bị. Thêm thiết bị từ kho vào phiếu.</p>
+            </div>
+            <div class="teacher-form-row">
+                <div>
+                    <label class="field">
+                        <span>Ngày trả dự kiến *</span>
+                        <input type="date" id="borrow-return" required>
+                    </label>
+                    <p>Đến phòng STEM nhận thiết bị sau khi yêu cầu được duyệt. Quản lý xác nhận khi nhận trả.</p>
+                </div>
+                <label class="field">
+                    <span>Mục đích sử dụng *</span>
+                    <textarea id="borrow-purpose" required maxlength="2000" rows="3"></textarea>
+                </label>
+            </div>
+            <div class="teacher-actions">
+                <a href="#catalog-section" class="btn-secondary" id="continue-equipment">Tiếp tục chọn thiết bị</a>
+                <button type="submit" class="btn-primary" id="borrow-submit">Gửi yêu cầu mượn</button>
+            </div>
+        </form>
+        <section class="teacher-stack">
+            <h2>Phiếu mượn gần đây</h2>
+            <div class="teacher-grid" id="recent-borrows"></div>
+        </section>
+    </div>
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/components/dialog.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/teacher_common.js"></script>
+    <script src="/js/components/back-to-top.js"></script>
+    <script src="/js/teacher_equipment.js"></script>
+</body>
+</html>

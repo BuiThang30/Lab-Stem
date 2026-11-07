@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tổng quan vận hành - Quản trị viên</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+</head>
+<body>
+    <!-- Sidebar, topbar (chuông), menu tài khoản, modal đăng xuất, footer do app-shell.js dựng.
+         Trang chỉ cần viết phần nội dung riêng bên trong thẻ này. -->
+    <div id="app-shell" data-role="admin" data-active="dashboard" data-title="Tổng quan vận hành">
+
+        <header style="display: flex; flex-direction: column; gap: 4px;">
+            <h1 style="font-size: 20px; font-weight: 600;">Tổng quan vận hành</h1>
+            <p style="font-size: 12px; color: var(--text-secondary);">Ưu tiên yêu cầu cần duyệt, bàn giao trong ngày và thiết bị cần xử lý.</p>
+        </header>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span style="font-size: 14px; font-weight: 500;">Yêu cầu chờ duyệt</span>
+                <span style="font-size: 32px; font-weight: 600; color: var(--status-warning-text);" id="stat-pending">00</span>
+                <span style="font-size: 12px; color: var(--text-muted);">0 thiết bị · 0 phòng</span>
+            </div>
+            <div class="stat-card">
+                <span style="font-size: 14px; font-weight: 500;">Chờ bàn giao</span>
+                <span style="font-size: 32px; font-weight: 600; color: var(--action-text);" id="stat-handoff">00</span>
+                <span style="font-size: 12px; color: var(--text-muted);">Đã duyệt · Chưa giao thực tế</span>
+            </div>
+            <div class="stat-card">
+                <span style="font-size: 14px; font-weight: 500;">Đang mượn</span>
+                <span style="font-size: 32px; font-weight: 600; color: var(--action-text);" id="stat-borrowing">00</span>
+                <span style="font-size: 12px; color: var(--text-muted);">Trong đó 0 phiếu quá hạn</span>
+            </div>
+            <div class="stat-card">
+                <span style="font-size: 14px; font-weight: 500;">Sự cố đang mở</span>
+                <span style="font-size: 32px; font-weight: 600; color: var(--status-error-text);" id="stat-issues">00</span>
+                <span style="font-size: 12px; color: var(--text-muted);">0 sự cố cần kiểm tra ngay</span>
+            </div>
+        </div>
+
+        <section>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <h2 style="font-size: 16px; font-weight: 600;">Yêu cầu mới nhất</h2>
+            </div>
+
+            <div class="table-wrapper">
+                <div class="table-header">
+                    <div style="width: 220px;">Người yêu cầu</div>
+                    <div style="width: 300px;">Nội dung</div>
+                    <div style="width: 200px;">Thời gian sử dụng</div>
+                    <div style="width: 150px;">Trạng thái</div>
+                    <div style="width: 150px;">Thao tác</div>
+                </div>
+
+                <div id="requests-list">
+                    <div style="padding: 32px; text-align: center; color: var(--text-muted); font-size: 14px;">
+                        Hiện tại chưa có yêu cầu nào cần xử lý.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="ops-section">
+            <div class="ops-card" style="align-items: center; text-align: center; justify-content: center;">
+                <h3 style="font-size: 16px; font-weight: 600;">Bàn giao & nhận trả hôm nay</h3>
+                <p style="font-size: 14px; color: var(--text-secondary);">Hôm nay không có lịch bàn giao hay nhận trả thiết bị nào.</p>
+            </div>
+            <div class="ops-card" style="align-items: center; text-align: center; justify-content: center;">
+                <h3 style="font-size: 16px; font-weight: 600;">Báo cáo sự cố</h3>
+                <p style="font-size: 14px; color: var(--text-secondary);">Mọi thiết bị đang hoạt động bình thường, không có sự cố.</p>
+            </div>
+        </section>
+
+    </div>
+
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/admin_dashboard.js"></script>
+</body>
+</html>

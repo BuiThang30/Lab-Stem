@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bàn giao &amp; nhận trả - Quản trị viên</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/requests.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/handoffs.css">
+</head>
+<body>
+    <div id="app-shell" data-role="admin" data-active="handoffs" data-title="Bàn giao &amp; nhận trả">
+
+        <header class="page-head">
+            <div class="page-head-title">
+                <h1 id="d-title">Bàn giao &amp; nhận trả</h1>
+                <p id="d-sub">Đối chiếu phiếu đã duyệt và xác nhận người mượn đang có mặt.</p>
+            </div>
+        </header>
+
+        <div class="ho-detail" id="detail" hidden>
+            <div class="loan-steps" id="d-steps" aria-label="Tiến trình phiếu"></div>
+            <div class="detail-grid">
+                <section class="card detail-card" id="d-info"></section>
+                <aside class="card ho-side" id="d-side"></aside>
+            </div>
+        </div>
+
+        <div class="card" id="d-error" hidden>
+            <p class="req-empty" id="d-error-text">Không tải được phiếu.</p>
+            <a class="btn-secondary as-link" href="/admin/handoffs" style="align-self:center">Về danh sách giao nhận</a>
+        </div>
+
+    </div>
+
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/components/dialog.js"></script>
+    <script src="/js/components/dialogs.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/admin_handoff_detail.js"></script>
+</body>
+</html>

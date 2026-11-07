@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lịch dạy & đặt phòng - Giáo viên</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/teacher.css">
+</head>
+<body class="teacher-page">
+    <div id="app-shell" data-role="teacher" data-active="schedule" data-title="Lịch dạy & đặt phòng">
+        <div class="teacher-message" id="page-message" role="status" tabindex="-1" hidden></div>
+        <div class="teacher-page-header">
+            <header class="teacher-heading">
+                <div>
+                    <h1>Lịch dạy &amp; đặt phòng</h1>
+                    <p>Xem lịch phòng STEM, đăng ký sử dụng và quản lý các buổi dạy.</p>
+                </div>
+            </header>
+            <div class="teacher-filter-bar teacher-schedule-filters">
+                <div class="teacher-tabs" aria-label="Chế độ lịch">
+                    <button type="button" class="teacher-tab" data-view="week" aria-pressed="true">Lịch tuần</button>
+                    <button type="button" class="teacher-tab" data-view="mine" aria-pressed="false">Yêu cầu của tôi</button>
+                </div>
+                <label class="field"><span class="sr-only">Phòng</span><select id="room-filter"><option value="">Đang tải phòng…</option></select></label>
+                <button type="button" class="btn-secondary" id="week-today">Hôm nay</button>
+            </div>
+        </div>
+        <div class="teacher-columns teacher-schedule-layout">
+            <div class="teacher-stack">
+                <section id="calendar-section" class="card">
+                    <div class="teacher-section-head">
+                        <h2 id="week-label"></h2>
+                        <div class="teacher-inline">
+                            <button type="button" class="icon-btn" id="week-prev" aria-label="Tuần trước">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+                            </button>
+                            <button type="button" class="icon-btn" id="week-next" aria-label="Tuần sau">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="teacher-calendar-wrap" tabindex="0" aria-label="Lịch phòng theo tuần, có thể cuộn ngang">
+                        <table class="teacher-calendar" id="calendar">
+                            <caption class="teacher-empty">Đang tải lịch phòng…</caption>
+                        </table>
+                    </div>
+                    <div class="teacher-inline"><span class="teacher-badge format">Lịch đã xác nhận</span><span class="teacher-badge pending">Chờ phê duyệt</span><small>Ô trống có thể đăng ký</small></div>
+                </section>
+                <section id="mine-section" class="teacher-stack" hidden>
+                    <label class="field">
+                        <span>Trạng thái yêu cầu</span>
+                        <select id="request-filter">
+                            <option value="">Tất cả trạng thái</option>
+                            <option value="pending">Chờ duyệt</option>
+                            <option value="approved">Đã xác nhận</option>
+                            <option value="rejected">Đã từ chối</option>
+                            <option value="finished">Đã kết thúc</option>
+                        </select>
+                    </label>
+                    <div class="teacher-grid" id="my-bookings"></div>
+                </section>
+            </div>
+            <form class="card" id="booking-form">
+                <h2>Đăng ký phòng</h2>
+                <small id="booking-room-label">Chờ quản lý phê duyệt</small>
+                <div id="booking-error" class="form-error" role="alert" tabindex="-1" hidden></div>
+                <input type="hidden" id="booking-room">
+                <label class="field">
+                    <span>Ngày sử dụng *</span>
+                    <input type="date" id="booking-date" required>
+                </label>
+                <div class="teacher-form-row">
+                    <label class="field">
+                        <span>Bắt đầu *</span>
+                        <input type="time" id="booking-start" required>
+                    </label>
+                    <label class="field">
+                        <span>Kết thúc *</span>
+                        <input type="time" id="booking-end" required>
+                    </label>
+                </div>
+                <label class="teacher-check">
+                    <input type="checkbox" id="is-class" checked>
+                    Đăng kèm lịch học
+                </label>
+                <div class="teacher-stack" id="class-fields">
+                    <label class="field">
+                        <span>Lớp dạy *</span>
+                        <input id="booking-class" maxlength="50" placeholder="Ví dụ: 11A1" required>
+                    </label>
+                    <label class="field">
+                        <span>Tên bài dạy *</span>
+                        <input id="booking-lesson" maxlength="200" required>
+                    </label>
+                </div>
+                <label class="field">
+                    <span>Mục đích sử dụng *</span>
+                    <textarea id="booking-purpose" maxlength="2000" rows="3" required></textarea>
+                </label>
+                <div>
+                    <button class="btn-primary" type="submit" id="booking-submit">Gửi yêu cầu</button>
+                </div>
+                <small>Thông tin giáo viên được tự điền từ hồ sơ.</small>
+            </form>
+        </div>
+        <section class="teacher-stack">
+            <h2>Yêu cầu gần đây</h2>
+            <div class="teacher-grid" id="recent-bookings">Đang tải…</div>
+        </section>
+    </div>
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/components/dialog.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/teacher_common.js"></script>
+    <script src="/js/components/back-to-top.js"></script>
+    <script src="/js/teacher_schedule.js"></script>
+</body>
+</html>

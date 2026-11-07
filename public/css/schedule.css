@@ -1,0 +1,67 @@
+/* ===== schedule.css — trang Lịch phòng STEM (admin) · dùng kèm requests.css ===== */
+
+.page-head-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-16); flex-wrap: wrap; }
+.page-head-row .btn-primary { flex-shrink: 0; }
+
+.sch-nav { width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-999); }
+.sch-week { cursor: default; }
+.sch-sep { width: 1px; height: 20px; background: var(--border-subtle); margin-inline: var(--space-4); }
+.sch-rooms { display: flex; gap: var(--space-12); flex-wrap: wrap; }
+
+/* ---------- Lưới tuần ---------- */
+.sch-card { padding: var(--space-24); gap: var(--space-16); }
+.sch-scroll { overflow-x: auto; }
+.sch-grid {
+    --cols: 6;
+    display: grid;
+    grid-template-columns: 64px repeat(var(--cols), minmax(150px, 1fr));
+    gap: var(--space-12);
+    min-width: 0;
+}
+.sch-head, .sch-time { font-size: 12px; line-height: 18px; }
+.sch-head { font-weight: 500; color: var(--text-secondary); display: flex; flex-direction: column; gap: var(--space-4); padding-bottom: var(--space-4); }
+.sch-head.today { color: var(--action-text); }
+.sch-head.today .sch-date { font-weight: 600; }
+.sch-time { color: var(--text-muted); display: flex; flex-direction: column; gap: var(--space-4); padding-top: var(--space-8); }
+.sch-hour-label { font-weight: 500; color: var(--text-secondary); align-self: center; }
+
+.sch-cell {
+    min-height: 132px;
+    display: flex; flex-direction: column; gap: var(--space-8);
+    border-radius: var(--radius-8);
+    background: var(--surface-subtle);
+}
+.sch-cell.today { background: #f5f5ff; }
+
+.sch-event {
+    display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4);
+    min-height: 126px;
+    padding: var(--space-8);
+    border-radius: var(--radius-8);
+    background: var(--action-subtle);
+    font-size: 12px; line-height: 18px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    transition: background-color 0.15s ease-out;
+    overflow-wrap: anywhere;
+}
+.sch-event:hover { background: var(--action-tint); }
+.sch-event:focus-visible { outline: 2px solid var(--action-default); outline-offset: -2px; }
+.sch-event .ev-title { font-weight: 500; color: var(--action-text); }
+.sch-event .ev-time { color: var(--text-muted); }
+.sch-event .ev-status { color: var(--action-text); }
+
+/* Đang sử dụng / hoàn tất */
+.sch-event.in_use { background: #ecfdf3; }
+.sch-event.in_use:hover { background: #d1fadf; }
+.sch-event.in_use .ev-title, .sch-event.in_use .ev-status { color: #027a48; }
+.sch-event.finished { background: var(--surface-muted); }
+.sch-event.finished:hover { background: #e4e7ec; }
+.sch-event.finished .ev-title, .sch-event.finished .ev-status { color: var(--text-secondary); }
+
+.alert-info { background: var(--action-subtle); color: var(--action-text); }
+.alert-info .alert-title, .alert-info .alert-text { color: var(--action-text); }
+
+@media (max-width: 720px) {
+    .sch-card { padding: var(--space-16); }
+}

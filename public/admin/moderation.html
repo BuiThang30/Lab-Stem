@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kiểm duyệt diễn đàn - Quản trị viên</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/requests.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/handoffs.css">
+    <link rel="stylesheet" href="/css/moderation.css">
+</head>
+<body>
+    <div id="app-shell" data-role="admin" data-active="moderation" data-title="Kiểm duyệt diễn đàn">
+
+        <header class="page-head">
+            <div class="page-head-title">
+                <h1>Kiểm duyệt diễn đàn</h1>
+                <p>Xem ngữ cảnh và lý do báo cáo trước khi quyết định xử lý nội dung.</p>
+            </div>
+            <div class="filter-row">
+                <div class="tabs" role="tablist" aria-label="Bộ lọc bài viết">
+                    <button type="button" class="tab" role="tab" data-filter="review" id="tab-review">Cần xem xét</button>
+                    <button type="button" class="tab" role="tab" data-filter="visible">Đang hiển thị</button>
+                    <button type="button" class="tab" role="tab" data-filter="hidden">Đã ẩn</button>
+                </div>
+                <div class="mod-search">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><path d="m20.5 20.5-4-4"/></svg>
+                    <input id="search" type="search" placeholder="Tìm bài viết, tác giả hoặc báo cáo…" aria-label="Tìm bài viết, tác giả hoặc báo cáo">
+                </div>
+            </div>
+        </header>
+
+        <div class="iss-banner mod-banner" id="mod-banner" role="status"></div>
+        <div class="mod-list" id="mod-list"></div>
+
+        <div class="ho-foot">
+            <div class="list-meta" id="list-meta" aria-live="polite"></div>
+            <nav class="pager" id="pager" aria-label="Phân trang" hidden></nav>
+        </div>
+
+        <button type="button" class="to-top" id="to-top" aria-label="Về đầu trang">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+        </button>
+
+    </div>
+
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/components/dialog.js"></script>
+    <script src="/js/components/dialogs.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/admin_moderation.js"></script>
+</body>
+</html>

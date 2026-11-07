@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chi tiết buổi học - Học sinh</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/teacher.css">
+    <link rel="stylesheet" href="/css/student.css">
+</head>
+<body class="teacher-page student-page">
+    <div id="app-shell" data-role="student" data-active="schedule" data-title="Chi tiết buổi học">
+        <div class="teacher-message" id="page-message" role="status" tabindex="-1" hidden></div>
+        <div class="teacher-page-header">
+            <header class="teacher-heading">
+                <div>
+                    <h1 id="lesson-title">Chi tiết buổi học</h1>
+                    <p id="lesson-subtitle">Đang tải…</p>
+                </div>
+            </header>
+        </div>
+
+        <div id="lesson-body" hidden>
+            <div class="loan-detail">
+                <section class="card loan-info" aria-label="Thông tin buổi học">
+                    <span class="teacher-badge approved" id="lesson-status"></span>
+                    <dl class="loan-rows" id="lesson-info"></dl>
+                    <h2 class="borrow-section-title">Nội dung buổi học</h2>
+                    <p class="loan-text" id="lesson-content"></p>
+                </section>
+                <aside class="card loan-side" aria-labelledby="prep-title">
+                    <h2 class="borrow-section-title" id="prep-title">Trước khi đến lớp</h2>
+                    <p class="loan-text">Đọc hướng dẫn thực hành và kiểm tra danh sách thiết bị theo phân công của giáo viên. Mang theo xác nhận phiếu mượn nếu bạn là người nhận thiết bị cho nhóm.</p>
+                    <a class="btn-secondary" href="/student/borrows">Xem phiếu mượn của tôi</a>
+                    <a class="btn-secondary" href="/student/schedule">Về lịch học</a>
+                </aside>
+            </div>
+
+            <section class="teacher-section-head sched-docs-head" aria-labelledby="lesson-docs-title">
+                <h2 class="sched-docs-title" id="lesson-docs-title">Tài liệu của buổi học</h2>
+            </section>
+            <div class="teacher-grid sched-docs" id="lesson-docs"></div>
+        </div>
+    </div>
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/components/dialog.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/teacher_common.js"></script>
+    <script src="/js/components/back-to-top.js"></script>
+    <script src="/js/student_lesson_detail.js"></script>
+</body>
+</html>

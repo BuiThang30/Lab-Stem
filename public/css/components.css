@@ -1,0 +1,292 @@
+/* ===== components.css — component dùng chung (không phụ thuộc role) =====
+   Nút chuông + badge, menu tài khoản, modal, các loại nút. */
+
+/* ---------- Buttons ---------- */
+.btn-secondary {
+    padding: var(--space-8) var(--space-16);
+    border-radius: var(--radius-8);
+    border: 1px solid var(--border-default);
+    background: var(--surface-default);
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--text-secondary);
+    transition: background-color 0.15s ease-out;
+}
+
+.btn-secondary:hover {
+    background-color: var(--surface-muted);
+}
+
+.btn-secondary:active {
+    background-color: var(--action-tint);
+}
+
+.btn-danger {
+    padding: var(--space-12) var(--space-16);
+    border-radius: var(--radius-8);
+    background: var(--danger);
+    color: var(--text-inverse);
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 20px;
+    transition: background-color 0.15s ease-out;
+}
+
+.btn-danger:hover {
+    background: var(--danger-hover);
+}
+
+.btn-danger:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.btn-secondary:focus-visible,
+.btn-danger:focus-visible,
+.icon-btn:focus-visible,
+.user-profile:focus-visible,
+.profile-menu-item:focus-visible {
+    outline: 2px solid var(--action-pressed);
+    outline-offset: 2px;
+}
+
+/* ---------- Icon button + chuông thông báo ---------- */
+.icon-btn {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-8);
+    background: var(--surface-default);
+    color: var(--text-secondary);
+    transition: background-color 0.15s ease-out;
+}
+
+.icon-btn:hover {
+    background: var(--surface-muted);
+}
+
+.bell-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: var(--radius-999);
+    background: var(--action-default);
+    color: var(--text-inverse);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 20px;
+}
+
+/* ---------- Menu tài khoản (popover trên avatar góc trái dưới) ---------- */
+.profile-wrap {
+    position: relative;
+}
+
+.user-profile {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    padding: var(--space-8);
+    border-radius: var(--radius-8);
+    text-align: left;
+    transition: background-color 0.15s ease-out;
+}
+
+.user-profile:hover,
+.user-profile[aria-expanded='true'] {
+    background: var(--surface-muted);
+}
+
+.profile-menu {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(100% + 8px);
+    padding: var(--space-6);
+    border-radius: var(--radius-12);
+    background: var(--surface-default);
+    border: 1px solid var(--border-subtle);
+    box-shadow: 0 12px 32px rgba(16, 24, 40, 0.12);
+    z-index: 50;
+}
+
+.profile-menu-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    padding: var(--space-8) var(--space-12);
+    border-radius: var(--radius-8);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--status-error-text);
+}
+
+.profile-menu-item:hover {
+    background: var(--status-error-bg);
+}
+
+/* ---------- Modal ---------- */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: var(--space-16);
+    background: rgba(16, 24, 40, 0.45);
+}
+
+.modal {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-20);
+    padding: var(--space-24);
+    border-radius: var(--radius-16);
+    background: var(--surface-default);
+    border: 1px solid var(--border-subtle);
+    box-shadow: 0 24px 48px rgba(16, 24, 40, 0.18);
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-16);
+}
+
+.modal-title-group {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+}
+
+.modal-title {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 24px;
+    color: var(--text-primary);
+}
+
+.modal-sub {
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--text-secondary);
+}
+
+.modal-body {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--text-secondary);
+}
+
+.modal-error {
+    font-size: 12px;
+    color: var(--status-error-text);
+}
+
+.modal-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-12);
+}
+
+/* Mục "Hồ sơ cá nhân" trong menu tài khoản (màu thường, không đỏ) */
+.profile-menu-item.neutral { color: var(--text-primary); }
+.profile-menu-item.neutral:hover { background: var(--surface-muted); }
+
+/* ---------- Card / Form / Nút chính ---------- */
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-20);
+    padding: var(--space-24);
+    border-radius: var(--radius-12);
+    background: var(--surface-default);
+    border: 1px solid var(--border-subtle);
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    color: var(--text-secondary);
+}
+
+.field input {
+    width: 100%;
+    padding: var(--space-12) var(--space-16);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-8);
+    background: var(--surface-default);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 20px;
+    color: var(--text-primary);
+}
+
+.field input::placeholder { color: var(--text-muted); }
+
+.field input:focus {
+    outline: 2px solid var(--action-default);
+    outline-offset: -1px;
+    border-color: var(--action-default);
+}
+
+.field input[readonly] {
+    background: var(--surface-subtle);
+    color: var(--text-secondary);
+    cursor: default;
+}
+
+.form-error {
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--status-error-text);
+}
+
+.btn-primary {
+    padding: var(--space-12) var(--space-16);
+    border-radius: var(--radius-8);
+    background: var(--action-default);
+    color: var(--text-inverse);
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 20px;
+    transition: background-color 0.15s ease-out;
+}
+.btn-primary:hover { background: var(--action-hover); }
+.btn-primary:active { background: var(--action-pressed); }
+.btn-primary:disabled { opacity: 0.6; cursor: default; }
+.btn-primary:focus-visible { outline: 2px solid var(--action-pressed); outline-offset: 2px; }
+
+/* Kích thước modal */
+.modal.modal-sm { max-width: 520px; }
+.modal.modal-md { max-width: 560px; }
+
+.modal-fields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-16);
+}

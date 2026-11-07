@@ -1,0 +1,80 @@
+/* ===== handoffs.css — trang Bàn giao & nhận trả (danh sách + chi tiết bàn giao / nhận trả) =====
+   Dùng kèm requests.css (page-head, tabs, chip, req-table...) và components/dialog.css (select, textarea, .choice). */
+
+/* ---------- Danh sách ---------- */
+.ho-table .req-row {
+    grid-template-columns: minmax(180px, 272px) minmax(160px, 1fr) minmax(130px, 174px) 150px minmax(130px, 200px);
+}
+.ho-table .req-row:not(.head) { padding-block: var(--space-16); }
+.ho-cell-text { font-size: 14px; line-height: 20px; color: var(--text-primary); }
+.ho-name { font-size: 14px; line-height: 20px; font-weight: 500; }
+.ho-action { display: inline-block; align-self: flex-start; }
+a.btn-primary.ho-action { padding: var(--space-8) var(--space-16); }
+
+.ho-foot { display: flex; flex-direction: column; gap: var(--space-16); }
+.pager { display: flex; align-items: center; gap: var(--space-8); }
+.pager-btn, .pager-page {
+    padding: var(--space-8);
+    border-radius: var(--radius-8);
+    font-size: 14px; line-height: 20px; font-weight: 500;
+    color: var(--text-secondary);
+    transition: background-color 0.15s ease-out;
+}
+.pager-btn:disabled { color: #98a2b3; cursor: default; }
+.pager-btn:not(:disabled):hover, .pager-page:not(.active):hover { background: var(--surface-muted); }
+.pager-page { min-width: 32px; text-align: center; color: var(--action-text); }
+.pager-page.active { background: var(--action-subtle); }
+.pager button:focus-visible { outline: 2px solid var(--action-default); outline-offset: -2px; }
+
+/* ---------- Tiến trình phiếu ---------- */
+.loan-steps {
+    display: flex; align-items: flex-start; gap: var(--space-16);
+    padding: var(--space-16);
+    border-radius: var(--radius-12);
+    background: var(--surface-subtle);
+    overflow-x: auto;
+}
+.loan-step { flex: 1 1 0; min-width: 160px; display: flex; flex-direction: column; gap: var(--space-8); }
+.loan-step-title { display: flex; align-items: center; gap: var(--space-8); font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-primary); }
+.loan-step-title svg { flex-shrink: 0; color: var(--action-default); }
+.loan-step-sub { font-size: 12px; line-height: 18px; color: var(--text-muted); }
+.loan-step.todo .loan-step-title { color: var(--text-muted); }
+.loan-step.todo .loan-step-title svg { color: var(--text-muted); }
+.loan-arrow { flex-shrink: 0; align-self: flex-start; margin-top: 2px; color: var(--text-muted); }
+
+/* ---------- Biểu mẫu bàn giao / nhận trả ---------- */
+.ho-detail { display: flex; flex-direction: column; gap: var(--space-24); }
+.ho-card-title { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--text-primary); }
+
+.ho-item {
+    display: flex; flex-direction: column; gap: var(--space-12);
+    padding: var(--space-16);
+    border-radius: var(--radius-12);
+    border: 1px solid var(--border-subtle);
+    background: var(--surface-default);
+}
+.ho-item.lack { border-color: var(--danger); }
+.ho-item-name { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-primary); }
+.ho-item-meta { font-size: 12px; line-height: 18px; color: var(--text-secondary); }
+.ho-item-meta .lack-text { color: var(--status-error-text); font-weight: 500; }
+.ho-item-fields { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: var(--space-16); }
+.ho-item-fields .field input { width: 100%; }
+.ho-item.done .ho-item-fields { opacity: 0.6; }
+
+.field input[aria-invalid='true'] { border-color: var(--danger); }
+
+.ho-side { gap: var(--space-16); }
+.ho-side .field input[readonly] { background: var(--surface-default); color: var(--text-primary); }
+.ho-hint { font-size: 12px; line-height: 18px; color: var(--text-secondary); }
+.ho-side .btn-primary, .ho-side .btn-danger, .ho-side .btn-secondary { align-self: flex-start; }
+.ho-side .form-error { font-size: 12px; line-height: 18px; color: var(--status-error-text); }
+
+.ho-summary-note { display: flex; flex-direction: column; gap: var(--space-6); }
+
+@media (max-width: 1100px) {
+    .ho-table .req-row { grid-template-columns: 1fr 1fr; }
+    .ho-table .req-row.head { display: none; }
+}
+@media (max-width: 560px) {
+    .ho-item-fields { grid-template-columns: 1fr; }
+}

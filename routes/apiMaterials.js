@@ -1,0 +1,97 @@
+const express = require('express');
+const path = require('path');
+const router = express.Router();
+const db = require('../db/database');
+const { isAuthenticated, checkRole } = require('../middlewares/auth');
+
+router.use(isAuthenticated);
+const fail = (res, status, message) => res.status(status).json({ success: false, message });
+const FORMATS = { '.pdf': 'PDF', '.docx': 'Word', '.pptx': 'PowerPoint', '.xlsx': 'Excel' };
+
+/* Học sinh chỉ thấy tài liệu công khai (không gắn buổi học) hoặc gắn với buổi học của LỚP MÌNH.
+ * Giáo viên/quản trị xem được tất cả. Trả về mệnh đề SQL (dùng alias m, rb) + tham số. */
+function scopeFor(user) {
+    if (user.role !== 'student') return { sql: '1=1', args: [] };
+    const me = db.prepare('SELECT class_name FROM users WHERE id = ?').get(user.id);
+    return { sql: "(m.booking_id IS NULL OR UPPER(TRIM(rb.class_name)) = UPPER(TRIM(?)))", args: [(me && me.class_name) || ''] };
+}
+const CARD_COLS = `m.id, m.author_id, m.booking_id, m.title, m.description, m.filename, m.format, m.created_at,
+    length(m.content) AS size, u.full_name AS author_name, rb.lesson_name, rb.class_name, rb.usage_date`;
+const FROM_SQL = `FROM materials m JOIN users u ON u.id = m.author_id LEFT JOIN room_bookings rb ON rb.id = m.booking_id`;
+
+router.get('/', (req, res) => {
+    const userId = req.session.user.id;
+    const q = String(req.query.q || '').trim().toLowerCase();
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const scope = scopeFor(req.session.user);
+    const rows = db.prepare(`SELECT ${CARD_COLS},
+        EXISTS(SELECT 1 FROM material_saves s WHERE s.material_id = m.id AND s.user_id = ?) AS saved
+        ${FROM_SQL} WHERE ${scope.sql} ORDER BY m.id DESC`).all(userId, ...scope.args).filter(m =>
+        (req.query.filter !== 'mine' || m.author_id === userId) && (req.query.filter !== 'saved' || m.saved)
+        && (!req.query.format || m.format === req.query.format)
+        && `${m.title} ${m.description || ''} ${m.lesson_name || ''}`.toLowerCase().includes(q));
+    res.json({ success: true, data: rows.slice((page - 1) * 6, page * 6), total: rows.length, page });
+});
+
+router.post('/', checkRole('teacher'), (req, res) => {
+    const { title, description = '', filename, content, booking_id } = req.body;
+    if (typeof title !== 'string' || !title.trim() || title.length > 200
+        || typeof description !== 'string' || description.length > 2000) return fail(res, 400, 'Tên tài liệu hoặc mô tả không hợp lệ.');
+    if (typeof filename !== 'string' || filename.length > 200 || /[\\/\x00-\x1f]/.test(filename)) return fail(res, 400, 'Tên tệp không hợp lệ.');
+    const ext = path.extname(filename).toLowerCase();
+    if (!FORMATS[ext] || typeof content !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(content)) {
+        return fail(res, 400, 'Chọn tệp PDF, DOCX, PPTX hoặc XLSX.');
+    }
+    const bytes = Buffer.from(content, 'base64');
+    if (!bytes.length || bytes.length > 5 * 1024 * 1024) return fail(res, 400, 'Tệp phải nhỏ hơn hoặc bằng 5 MB.');
+    if (ext === '.pdf' ? bytes.subarray(0, 5).toString() !== '%PDF-' : bytes.subarray(0, 4).toString('hex') !== '504b0304') {
+        return fail(res, 400, 'Nội dung tệp không khớp định dạng.');
+    }
+    const bookingId = booking_id ? Number(booking_id) : null;
+    if (bookingId !== null && (!Number.isSafeInteger(bookingId) || bookingId < 1)) return fail(res, 400, 'Buổi học không hợp lệ.');
+    if (bookingId && !db.prepare('SELECT id FROM room_bookings WHERE id = ? AND teacher_id = ?').get(bookingId, req.session.user.id)) {
+        return fail(res, 400, 'Chỉ được gắn tài liệu vào buổi học của bạn.');
+    }
+    const result = db.prepare(`INSERT INTO materials (author_id, booking_id, title, description, filename, format, content)
+        VALUES (?, ?, ?, ?, ?, ?, ?)`).run(req.session.user.id, bookingId, title.trim(), description.trim(), filename, FORMATS[ext], bytes);
+    res.status(201).json({ success: true, id: result.lastInsertRowid });
+});
+
+/* GET /api/materials/:id — chi tiết 1 tài liệu (trang "Chi tiết tài liệu"). Ngoài phạm vi → 404. */
+router.get('/:id', (req, res) => {
+    const scope = scopeFor(req.session.user);
+    const doc = db.prepare(`SELECT ${CARD_COLS}, rb.purpose,
+        EXISTS(SELECT 1 FROM material_saves s WHERE s.material_id = m.id AND s.user_id = ?) AS saved
+        ${FROM_SQL} WHERE m.id = ? AND ${scope.sql}`).get(req.session.user.id, Number(req.params.id), ...scope.args);
+    if (!doc) return fail(res, 404, 'Không tìm thấy tài liệu.');
+    res.json({ success: true, data: doc });
+});
+
+function visibleDoc(req, cols) {
+    const scope = scopeFor(req.session.user);
+    return db.prepare(`SELECT ${cols} ${FROM_SQL} WHERE m.id = ? AND ${scope.sql}`).get(Number(req.params.id), ...scope.args);
+}
+
+router.get('/:id/download', (req, res) => {
+    const doc = visibleDoc(req, 'm.filename, m.content');
+    if (!doc) return fail(res, 404, 'Không tìm thấy tài liệu.');
+    res.set('X-Content-Type-Options', 'nosniff').attachment(doc.filename).send(doc.content);
+});
+
+/* Xem trước tại trang: chỉ PDF, hiển thị inline (định dạng Office không có bản xem trước). */
+router.get('/:id/preview', (req, res) => {
+    const doc = visibleDoc(req, 'm.filename, m.format, m.content');
+    if (!doc || doc.format !== 'PDF') return fail(res, 404, 'Không có bản xem trước.');
+    res.set({ 'X-Content-Type-Options': 'nosniff', 'Content-Type': 'application/pdf', 'Content-Disposition': 'inline', 'X-Frame-Options': 'SAMEORIGIN' }).send(doc.content);
+});
+
+router.put('/:id/save', (req, res) => {
+    const id = Number(req.params.id);
+    if (typeof req.body.saved !== 'boolean') return fail(res, 400, 'Trạng thái lưu không hợp lệ.');
+    if (!visibleDoc(req, 'm.id')) return fail(res, 404, 'Không tìm thấy tài liệu.');
+    if (req.body.saved) db.prepare('INSERT OR IGNORE INTO material_saves VALUES (?, ?)').run(id, req.session.user.id);
+    else db.prepare('DELETE FROM material_saves WHERE material_id = ? AND user_id = ?').run(id, req.session.user.id);
+    res.json({ success: true });
+});
+
+module.exports = router;

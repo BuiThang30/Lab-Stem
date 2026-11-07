@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lập báo cáo - Quản trị viên</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/requests.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/handoffs.css">
+    <link rel="stylesheet" href="/css/reports.css">
+</head>
+<body>
+    <div id="app-shell" data-role="admin" data-active="reports" data-title="Lập báo cáo kiểm kê">
+
+        <header class="page-head">
+            <div class="page-head-title">
+                <h1 id="pg-title">Lập báo cáo kiểm kê</h1>
+                <p id="pg-desc">Đối chiếu số lượng hệ thống với kiểm kê thực tế và ghi rõ chênh lệch.</p>
+            </div>
+        </header>
+
+        <form class="card rp-form" id="rp-form" novalidate>
+            <div class="rp-row3">
+                <label class="field"><span>Loại báo cáo</span>
+                    <select id="f-type">
+                        <option value="inventory">Kiểm kê</option>
+                        <option value="maintenance">Bảo dưỡng</option>
+                        <option value="stock_in">Nhập kho</option>
+                    </select></label>
+                <label class="field"><span>Từ ngày</span>
+                    <span class="rp-date">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>
+                        <input type="date" id="f-from">
+                    </span></label>
+                <label class="field"><span>Đến ngày</span>
+                    <span class="rp-date">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>
+                        <input type="date" id="f-to">
+                    </span></label>
+            </div>
+
+            <label class="field"><span>Tên báo cáo *</span>
+                <input type="text" id="f-name" placeholder="Nhập tên báo cáo" maxlength="150" autocomplete="off"></label>
+
+            <label class="field" id="scope-wrap"><span>Phạm vi</span>
+                <select id="f-scope"></select></label>
+
+            <section class="rp-block" id="sec-inventory">
+                <h2 class="rp-section-title">Ghi nhận kiểm kê</h2>
+                <p class="rp-hint">Số lượng hệ thống bao gồm thiết bị khả dụng, đang mượn và đang bảo dưỡng. Đối chiếu cả thiết bị tại kho và các phiếu chưa hoàn tất.</p>
+                <div class="rp-lines" id="rp-lines"></div>
+            </section>
+
+            <section class="rp-block" id="sec-auto" hidden>
+                <h2 class="rp-section-title" id="auto-title">Số liệu tổng hợp</h2>
+                <p class="rp-hint" id="auto-hint">Số liệu được lấy tự động từ hệ thống trong kỳ báo cáo.</p>
+                <div class="rp-auto" id="rp-auto"></div>
+            </section>
+
+            <label class="field"><span id="lbl-comment">Nhận xét &amp; chênh lệch</span>
+                <textarea id="f-comment" maxlength="2000" rows="5"></textarea></label>
+            <label class="field"><span>Đề xuất xử lý</span>
+                <textarea id="f-proposal" maxlength="2000" rows="5"></textarea></label>
+
+            <div class="form-error" id="f-error" role="alert" hidden></div>
+
+            <div class="rp-actions">
+                <button type="button" class="btn-secondary" id="btn-draft">Lưu bản nháp</button>
+                <span class="rp-spacer"></span>
+                <button type="submit" class="btn-primary" id="btn-preview">Xem trước báo cáo</button>
+            </div>
+        </form>
+
+        <button type="button" class="to-top" id="to-top" aria-label="Về đầu trang">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+        </button>
+
+    </div>
+
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/report_utils.js"></script>
+    <script src="/js/admin_report_new.js"></script>
+</body>
+</html>

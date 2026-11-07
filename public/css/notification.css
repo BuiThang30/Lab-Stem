@@ -1,0 +1,105 @@
+/* ===== notification.css — panel + popup thông báo (dùng chung mọi role) ===== */
+
+.notification-panel {
+    position: fixed; top: 72px; right: var(--space-32);
+    width: 460px; max-width: calc(100vw - 32px); max-height: calc(100vh - 88px);
+    display: none; flex-direction: column; gap: var(--space-16);
+    padding: var(--space-20);
+    background: var(--surface-default);
+    border-radius: var(--radius-12); border: 1px solid var(--border-subtle);
+    box-shadow: 0 12px 32px rgba(16, 24, 40, 0.12);
+    z-index: 9999; overflow: hidden;
+}
+.notification-panel.active { display: flex; }
+
+.noti-header { display: flex; justify-content: space-between; align-items: center; gap: var(--space-12); }
+.noti-title { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--text-primary); }
+
+.noti-tabs { display: flex; gap: var(--space-8); }
+.noti-tab {
+    padding: var(--space-12); border-radius: var(--radius-8);
+    font-size: 14px; line-height: 20px; font-weight: 600;
+    color: var(--text-secondary); cursor: pointer;
+    transition: background-color 0.15s ease-out;
+}
+.noti-tab:hover { background: var(--surface-subtle); }
+.noti-tab.active { background: var(--action-subtle); color: var(--action-text); }
+.noti-tab-count { font-weight: 500; }
+
+.noti-actions { display: flex; }
+.noti-actions .btn-secondary:disabled { opacity: 0.5; cursor: default; }
+
+.noti-list {
+    overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-12);
+    margin: 0 calc(var(--space-20) * -1);
+}
+.noti-empty { padding: var(--space-20); text-align: center; font-size: 14px; color: var(--text-muted); }
+
+/* ---- Mỗi thông báo ---- */
+.noti-item {
+    display: flex; align-items: flex-start; gap: var(--space-12);
+    padding: var(--space-16) var(--space-20);
+    position: relative; cursor: pointer;
+    box-shadow: inset 0 -1px 0 0 var(--border-subtle);
+    transition: background-color 0.15s ease-out;
+}
+.noti-item:focus-visible { outline: 2px solid var(--action-default); outline-offset: -2px; }
+
+/* CHƯA ĐỌC: nền tím nhạt + vạch tím bên trái + chấm tím + tiêu đề đậm */
+.noti-item.unread { background: var(--action-subtle); box-shadow: inset 3px 0 0 0 var(--action-default), inset 0 -1px 0 0 var(--border-subtle); }
+.noti-item.unread:hover { background: var(--action-tint); }
+.noti-item.unread::after {
+    content: ''; position: absolute; top: var(--space-16); right: var(--space-20);
+    width: 8px; height: 8px; background: var(--action-default); border-radius: 50%;
+}
+.noti-item.unread h4 { font-weight: 600; }
+.noti-item.unread .noti-icon { color: var(--action-default); }
+
+/* ĐÃ ĐỌC: nền thường, chữ nhạt, không chấm */
+.noti-item.read { background: var(--surface-default); }
+.noti-item.read:hover { background: var(--surface-subtle); }
+.noti-item.read h4 { font-weight: 400; color: var(--text-secondary); }
+.noti-item.read .noti-icon { background: var(--surface-muted); color: var(--text-muted); }
+
+.noti-icon {
+    width: 32px; height: 32px; flex-shrink: 0;
+    display: flex; justify-content: center; align-items: center;
+    border-radius: var(--radius-8);
+}
+.noti-content { min-width: 0; display: flex; flex-direction: column; gap: var(--space-4); padding-right: var(--space-16); }
+.noti-content h4 { font-size: 14px; line-height: 20px; color: var(--text-primary); }
+.noti-content p { font-size: 12px; line-height: 18px; color: var(--text-secondary); }
+.noti-meta { font-size: 12px; line-height: 18px; color: var(--text-muted); }
+.noti-meta .read-status { color: var(--action-text); font-weight: 600; }
+.noti-meta .read-done { color: var(--text-muted); }
+
+/* ---- Popup thông báo mới ---- */
+.toast-stack {
+    position: fixed; top: 88px; right: var(--space-32);
+    display: flex; flex-direction: column; gap: var(--space-8);
+    z-index: 10001; pointer-events: none;
+}
+.toast {
+    pointer-events: auto; cursor: pointer;
+    width: 340px; max-width: calc(100vw - 32px);
+    display: flex; gap: var(--space-12); align-items: flex-start;
+    padding: var(--space-12) var(--space-16);
+    background: var(--surface-default);
+    border: 1px solid var(--border-subtle);
+    border-left: 4px solid var(--action-default);
+    border-radius: var(--radius-12);
+    box-shadow: 0 12px 32px rgba(16, 24, 40, 0.16);
+    animation: toast-in 0.25s ease-out;
+}
+.toast.out { opacity: 0; transform: translateX(16px); transition: all 0.2s ease-in; }
+.toast-icon { color: var(--action-default); flex-shrink: 0; padding-top: 2px; }
+.toast-title { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-primary); }
+.toast-text { font-size: 12px; line-height: 18px; color: var(--text-secondary); }
+
+@keyframes toast-in {
+    from { opacity: 0; transform: translateX(24px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+
+/* Panel đang mở thì ẩn popup để không đè lên nhau */
+.notification-panel.active ~ .toast-stack { display: none; }

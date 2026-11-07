@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chi tiết thiết bị - Học sinh</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/teacher.css">
+    <link rel="stylesheet" href="/css/student.css">
+</head>
+<body class="teacher-page student-page">
+    <div id="app-shell" data-role="student" data-active="equipment" data-title="Chi tiết thiết bị">
+        <div class="teacher-message" id="page-message" role="status" tabindex="-1" hidden></div>
+        <div class="teacher-page-header">
+            <header class="teacher-heading">
+                <div>
+                    <h1 id="equipment-title">Chi tiết thiết bị</h1>
+                    <p id="equipment-subtitle">Đang tải…</p>
+                </div>
+                <div class="teacher-actions">
+                    <a class="btn-secondary" href="/student/equipment">Quay lại danh sách</a>
+                </div>
+            </header>
+        </div>
+
+        <div class="equipment-detail" id="equipment-body" hidden>
+            <aside class="card equipment-summary" aria-label="Tóm tắt thiết bị" id="equipment-summary"></aside>
+            <section class="card equipment-info" aria-labelledby="equipment-specs-title">
+                <h2 class="borrow-section-title" id="equipment-specs-title">Thông số kỹ thuật</h2>
+                <dl class="loan-rows" id="equipment-specs"></dl>
+                <div class="equipment-note" id="equipment-usage" hidden>
+                    <h2 class="borrow-section-title">Lưu ý khi sử dụng</h2>
+                    <p id="equipment-usage-text"></p>
+                </div>
+                <button type="button" class="btn-primary" id="equipment-add">Thêm vào phiếu mượn</button>
+            </section>
+        </div>
+    </div>
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/components/dialog.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/teacher_common.js"></script>
+    <script src="/js/components/back-to-top.js"></script>
+    <script src="/js/borrow_cart.js"></script>
+    <script src="/js/student_equipment_detail.js"></script>
+</body>
+</html>

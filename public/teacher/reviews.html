@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nhận xét buổi học - Giáo viên</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/teacher.css">
+</head>
+<body class="teacher-page">
+    <div id="app-shell" data-role="teacher" data-active="reviews" data-title="Nhận xét buổi học">
+        <div class="teacher-message" id="page-message" role="status" tabindex="-1" hidden></div>
+        <div class="teacher-page-header">
+            <header class="teacher-heading">
+                <div>
+                    <h1>Nhận xét buổi học</h1>
+                    <p>Hoàn tất sổ đầu bài và ghi nhận tình hình sau mỗi buổi thực hành.</p>
+                </div>
+            </header>
+            <div class="teacher-tabs" aria-label="Lọc nhận xét">
+                <button type="button" class="teacher-tab" data-filter="pending" aria-pressed="true">Chưa nhận xét</button>
+                <button type="button" class="teacher-tab" data-filter="completed" aria-pressed="false">Đã hoàn tất</button>
+            </div>
+        </div>
+        <div class="teacher-columns teacher-review-layout">
+            <form class="card" id="review-form" hidden>
+                <div class="teacher-section-head">
+                    <h2 id="review-title"></h2>
+                    <span id="review-status"></span>
+                </div>
+                <p id="review-info"></p>
+                <div id="review-error" class="form-error" role="alert" tabindex="-1" hidden></div>
+                <div class="teacher-form-row">
+                    <label class="field"><span>Lớp học</span><input id="review-class" readonly></label>
+                    <label class="field"><span>Sĩ số thực tế</span><input id="review-attendance" maxlength="80" placeholder="Ví dụ: 28/30 học sinh"></label>
+                </div>
+                <label class="field">
+                    <span>Nội dung đã thực hiện *</span>
+                    <textarea id="review-content" rows="5" maxlength="4000"></textarea>
+                </label>
+                <label class="field">
+                    <span>Nhận xét buổi học *</span>
+                    <textarea id="review-comment" rows="5" maxlength="4000"></textarea>
+                </label>
+                <label class="teacher-check">
+                    <input type="checkbox" id="review-has-incident">
+                    Có sự cố cần báo cho quản lý phòng lab
+                </label>
+                <label class="field" id="incident-field" hidden>
+                    <span>Mô tả sự cố *</span>
+                    <textarea id="review-incident" maxlength="2000" rows="3"></textarea>
+                </label>
+                <small>Nếu có sự cố thiết bị hoặc phòng học, gửi báo hỏng để quản lý tiếp nhận xử lý.</small>
+                <div class="teacher-actions">
+                    <button type="submit" class="btn-secondary" id="save-draft" value="draft">Lưu bản nháp</button>
+                    <button type="submit" class="btn-primary" id="complete-review" value="completed">Hoàn tất nhận xét</button>
+                </div>
+            </form>
+            <section class="card">
+                <h2>Chọn buổi học</h2>
+                <div class="teacher-stack" id="review-list">Đang tải buổi học…</div>
+                <p>Nhận xét đã hoàn tất được lưu theo buổi học để nhà trường theo dõi.</p>
+            </section>
+        </div>
+    </div>
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/components/dialog.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/teacher_common.js"></script>
+    <script src="/js/components/back-to-top.js"></script>
+    <script src="/js/teacher_reviews.js"></script>
+</body>
+</html>

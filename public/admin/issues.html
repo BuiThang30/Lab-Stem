@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sự cố &amp; bảo dưỡng - Quản trị viên</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/requests.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/handoffs.css">
+    <link rel="stylesheet" href="/css/issues.css">
+</head>
+<body>
+    <div id="app-shell" data-role="admin" data-active="issues" data-title="Sự cố &amp; bảo dưỡng">
+
+        <header class="page-head">
+            <div class="page-head-title">
+                <h1>Sự cố &amp; bảo dưỡng</h1>
+                <p>Tiếp nhận báo hỏng, theo dõi xử lý và chỉ đưa thiết bị trở lại kho khi đã kiểm tra.</p>
+            </div>
+            <div class="filter-row">
+                <input class="search" id="search" type="search" placeholder="Tìm mã sự cố hoặc thiết bị…" aria-label="Tìm mã sự cố hoặc thiết bị">
+                <button type="button" class="chip" data-filter="open" id="chip-open">Đang mở</button>
+                <button type="button" class="chip" data-filter="new">Mới báo</button>
+                <button type="button" class="chip" data-filter="processing">Đang xử lý</button>
+                <button type="button" class="chip" data-filter="resolved">Đã giải quyết</button>
+            </div>
+        </header>
+
+        <div class="iss-banner" id="iss-banner" role="status"></div>
+        <div class="iss-list" id="iss-list"></div>
+
+        <div class="ho-foot">
+            <div class="list-meta" id="list-meta" aria-live="polite"></div>
+            <nav class="pager" id="pager" aria-label="Phân trang" hidden></nav>
+        </div>
+
+        <button type="button" class="to-top" id="to-top" aria-label="Về đầu trang">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+        </button>
+
+    </div>
+
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/components/dialog.js"></script>
+    <script src="/js/components/dialogs.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/admin_issues.js"></script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tạo yêu cầu mượn thiết bị - Học sinh</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/teacher.css">
+    <link rel="stylesheet" href="/css/student.css">
+</head>
+<body class="teacher-page student-page">
+    <div id="app-shell" data-role="student" data-active="borrows" data-title="Tạo yêu cầu mượn thiết bị">
+        <div class="teacher-message" id="page-message" role="status" tabindex="-1" hidden></div>
+        <div class="teacher-page-header">
+            <header class="teacher-heading">
+                <div>
+                    <h1>Tạo yêu cầu mượn thiết bị</h1>
+                    <p>Kiểm tra thiết bị, thời gian và mục đích trước khi gửi để quản lý xét duyệt.</p>
+                </div>
+            </header>
+        </div>
+
+        <div class="teacher-columns">
+            <section class="card borrow-form" aria-labelledby="borrower-title">
+                <h2 id="borrower-title" class="borrow-section-title">Thông tin người mượn</h2>
+                <div class="teacher-form-row">
+                    <label class="field">Họ và tên
+                        <input type="text" id="f-name" readonly>
+                    </label>
+                    <label class="field">Lớp
+                        <input type="text" id="f-class" readonly>
+                    </label>
+                </div>
+                <label class="field">Mục đích mượn *
+                    <input type="text" id="f-purpose" maxlength="200" placeholder="Ví dụ: Lắp ráp xe tự hành tránh vật cản" autocomplete="off">
+                </label>
+                <div class="teacher-form-row">
+                    <label class="field">Ngày nhận dự kiến *
+                        <input type="date" id="f-from">
+                    </label>
+                    <label class="field">Ngày trả dự kiến *
+                        <input type="date" id="f-to">
+                    </label>
+                </div>
+                <label class="field">Mô tả nhu cầu
+                    <textarea id="f-note" rows="4" maxlength="1000" placeholder="Nhóm cần thiết bị để làm gì, dùng trong tiết học nào…"></textarea>
+                </label>
+
+                <h2 class="borrow-section-title">Thiết bị đã chọn</h2>
+                <div class="borrow-items" id="cart-list">
+                    <p class="teacher-empty">Đang tải thiết bị…</p>
+                </div>
+                <div class="teacher-actions">
+                    <a class="btn-secondary" href="/student/equipment">Tiếp tục chọn thiết bị</a>
+                </div>
+            </section>
+
+            <aside class="card borrow-summary" aria-labelledby="summary-title">
+                <h2 id="summary-title" class="borrow-section-title">Tóm tắt phiếu</h2>
+                <dl class="borrow-summary-list">
+                    <div><dt>Thiết bị</dt><dd id="s-items">—</dd></div>
+                    <div><dt>Dự kiến nhận</dt><dd id="s-from">—</dd></div>
+                    <div><dt>Dự kiến trả</dt><dd id="s-to">—</dd></div>
+                </dl>
+                <p>Gửi yêu cầu chưa đồng nghĩa với được nhận đồ. Bạn sẽ nhận thông báo sau khi quản lý xét duyệt.</p>
+                <p class="form-error" id="form-error" role="alert" hidden></p>
+                <label class="teacher-check">
+                    <input type="checkbox" id="f-agree">
+                    <span>Tôi sử dụng đúng mục đích và trả đúng hạn.</span>
+                </label>
+                <button type="button" class="btn-primary" id="submit-borrow" disabled>Gửi yêu cầu</button>
+                <a class="btn-secondary" href="/student/borrows">Quay lại phiếu mượn</a>
+            </aside>
+        </div>
+    </div>
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/components/dialog.js"></script>
+    <script src="/js/components/dialogs.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/teacher_common.js"></script>
+    <script src="/js/components/back-to-top.js"></script>
+    <script src="/js/borrow_cart.js"></script>
+    <script src="/js/student_borrow_new.js"></script>
+</body>
+</html>

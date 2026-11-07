@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chi tiết phiếu mượn - Học sinh</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/teacher.css">
+    <link rel="stylesheet" href="/css/student.css">
+</head>
+<body class="teacher-page student-page">
+    <div id="app-shell" data-role="student" data-active="borrows" data-title="Chi tiết phiếu mượn">
+        <div class="teacher-message" id="page-message" role="status" tabindex="-1" hidden></div>
+        <div class="teacher-page-header">
+            <header class="teacher-heading">
+                <div>
+                    <h1 id="loan-title">Chi tiết phiếu mượn</h1>
+                    <p id="loan-subtitle">Đang tải…</p>
+                </div>
+            </header>
+        </div>
+
+        <div id="loan-body" hidden>
+            <ol class="loan-progress" id="loan-progress" aria-label="Tiến trình phiếu mượn"></ol>
+            <div class="loan-alert" id="loan-alert" role="status"></div>
+            <div class="loan-detail">
+                <section class="card loan-info" aria-labelledby="loan-info-title">
+                    <h2 class="borrow-section-title" id="loan-info-title">Thông tin phiếu</h2>
+                    <dl class="loan-rows" id="loan-info"></dl>
+                    <h2 class="borrow-section-title">Danh sách thiết bị</h2>
+                    <dl class="loan-rows" id="loan-items"></dl>
+                    <dl class="loan-rows" id="loan-extra"></dl>
+                </section>
+                <aside class="card loan-side" id="loan-side" aria-label="Thao tác với phiếu"></aside>
+            </div>
+        </div>
+    </div>
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/components/dialog.js"></script>
+    <script src="/js/components/dialogs.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/teacher_common.js"></script>
+    <script src="/js/components/back-to-top.js"></script>
+    <script src="/js/student_borrow_detail.js"></script>
+</body>
+</html>

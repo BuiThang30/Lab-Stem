@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diễn đàn - Học sinh</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/teacher.css">
+    <link rel="stylesheet" href="/css/student.css">
+</head>
+<body class="teacher-page student-page">
+    <div id="app-shell" data-role="student" data-active="forum" data-title="Diễn đàn">
+        <div class="teacher-message" id="page-message" role="status" tabindex="-1" hidden></div>
+        <div class="teacher-page-header">
+            <header class="teacher-heading">
+                <div>
+                    <h1>Diễn đàn</h1>
+                    <p>Chia sẻ câu hỏi, kinh nghiệm và dự án STEM với thầy cô và các bạn.</p>
+                </div>
+                <div class="teacher-actions">
+                    <button type="button" class="btn-primary" id="write-post">Viết bài</button>
+                </div>
+            </header>
+            <div class="student-filters">
+                <input class="student-search" type="search" id="forum-search" placeholder="Tìm bài viết…" aria-label="Tìm bài viết" maxlength="100">
+                <div class="teacher-chips" role="group" aria-label="Lọc bài viết">
+                    <button type="button" class="teacher-chip" data-filter="all" data-topic="" aria-pressed="true">Tất cả</button>
+                    <button type="button" class="teacher-chip" data-filter="mine" data-topic="" aria-pressed="false">Bài của tôi</button>
+                    <button type="button" class="teacher-chip" data-filter="saved" data-topic="" aria-pressed="false">Đã lưu</button>
+                </div>
+            </div>
+        </div>
+
+        <p class="student-count" id="forum-count" aria-live="polite">Đang tải…</p>
+        <div class="teacher-columns">
+            <div class="teacher-stack">
+                <div class="teacher-stack" id="forum-list"><p class="teacher-empty">Đang tải bài viết…</p></div>
+                <button type="button" class="btn-secondary" id="forum-more" hidden>Xem thêm bài viết</button>
+            </div>
+            <aside class="card" aria-labelledby="forum-topics-title">
+                <h2 class="borrow-section-title" id="forum-topics-title">Chủ đề</h2>
+                <div class="teacher-stack" id="forum-topics"></div>
+            </aside>
+        </div>
+    </div>
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/components/dialog.js"></script>
+    <script src="/js/components/dialogs.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/teacher_common.js"></script>
+    <script src="/js/components/back-to-top.js"></script>
+    <script src="/js/teacher_forum.js"></script>
+</body>
+</html>

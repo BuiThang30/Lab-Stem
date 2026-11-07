@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xem trước báo cáo - Quản trị viên</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/requests.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/handoffs.css">
+    <link rel="stylesheet" href="/css/reports.css">
+</head>
+<body>
+    <div id="app-shell" data-role="admin" data-active="reports" data-title="Xem trước báo cáo">
+
+        <header class="page-head">
+            <div class="page-head-title">
+                <h1 id="pv-title">Xem trước báo cáo</h1>
+                <p id="pv-sub">Đang tải…</p>
+            </div>
+            <div class="rp-head-actions">
+                <a class="btn-secondary as-link" id="btn-back" href="/admin/reports">Quay lại danh sách</a>
+                <button type="button" class="btn-primary" id="btn-pdf" disabled>Xuất PDF</button>
+            </div>
+        </header>
+
+        <div class="rp-banner" id="pv-banner" role="status"></div>
+
+        <article class="rp-paper" id="paper" aria-live="polite">
+            <p class="rp-empty-text">Đang tải báo cáo…</p>
+        </article>
+
+        <button type="button" class="to-top" id="to-top" aria-label="Về đầu trang">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+        </button>
+
+    </div>
+
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/components/dialog.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/report_utils.js"></script>
+    <script src="/js/admin_report_preview.js"></script>
+</body>
+</html>

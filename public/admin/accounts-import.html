@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nhập tài khoản từ bảng tính - Quản trị viên</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/accounts.css">
+</head>
+<body class="has-action-bar">
+    <div id="app-shell" data-role="admin" data-active="accounts" data-title="Nhập tài khoản từ bảng tính">
+
+        <header class="page-band">
+            <div class="page-heading">
+                <div class="page-heading-text">
+                    <h1>Nhập tài khoản từ bảng tính</h1>
+                    <p id="page-sub">Thêm đồng loạt học sinh và giáo viên bằng một tệp danh sách.</p>
+                </div>
+            </div>
+            <ol class="tabs steps" id="steps" aria-label="Các bước nhập tài khoản">
+                <li class="tab" aria-current="step">1. Chọn tệp</li>
+                <li class="tab">2. Kiểm tra dữ liệu</li>
+                <li class="tab">3. Xác nhận</li>
+                <li class="tab">4. Kết quả</li>
+            </ol>
+        </header>
+
+        <div id="view-pick">
+        <section class="card acc-card" aria-labelledby="pick-title">
+            <div class="card-head">
+                <h2 class="card-title" id="pick-title">Chọn danh sách cần nhập</h2>
+                <button type="button" class="btn-secondary" id="btn-template">Xem / tải tệp mẫu</button>
+            </div>
+
+            <div class="dropzone" id="file-zone" tabindex="0" role="button" aria-describedby="file-sub">
+                <span class="dz-icon" id="file-icon"></span>
+                <span class="dz-title" id="file-title">Chọn tệp Excel/CSV hoặc kéo thả vào đây</span>
+                <span class="dz-sub" id="file-sub">Excel (.xlsx), CSV (.csv) · Tối đa 5 MB</span>
+                <input type="file" id="file-input" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+            </div>
+
+            <div class="alert-error" id="file-alert" role="alert" hidden>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+                <div>
+                    <div class="alert-title" id="alert-title"></div>
+                    <div class="alert-msg" id="alert-msg"></div>
+                </div>
+            </div>
+
+            <p class="card-text">Nếu đang dùng Google Sheets: tải bảng tính xuống dưới dạng Excel (.xlsx), sau đó chọn tệp tại đây.</p>
+        </section>
+
+        <div class="acc-grid">
+            <section class="card acc-card tight" aria-labelledby="cols-title">
+                <h2 class="card-title" id="cols-title">Các cột cần có</h2>
+                <div class="card-lines card-text">
+                    <p>Bắt buộc: Mã HS/GV, Họ và tên, Vai trò.</p>
+                    <p>Lớp bắt buộc với học sinh; giáo viên có thể để trống.</p>
+                    <p>Email và Tên đăng nhập là hai cột tùy chọn.</p>
+                </div>
+                <p class="card-text sm">Một dòng tương ứng một người dùng. Có thể nhập chung học sinh và giáo viên trong cùng tệp.</p>
+            </section>
+
+            <section class="card acc-card tight" aria-labelledby="check-title">
+                <h2 class="card-title" id="check-title">Bạn sẽ kiểm tra trước khi tạo</h2>
+                <p class="card-text">Chọn sheet, kiểm tra các cột và xem dòng lỗi hoặc trùng. Tài khoản chỉ được tạo sau bước xác nhận cuối.</p>
+            </section>
+        </div>
+        </div>
+
+        <!-- Bước 2–4 được dựng bằng admin_accounts_import_flow.js -->
+        <div id="view-flow" class="flow-view" hidden></div>
+    </div>
+
+    <!-- Thanh thao tác dính đáy: bước 1 -->
+    <div class="action-bar" id="bar-pick">
+        <a class="btn-secondary lg" href="/admin/accounts">Về danh sách tài khoản</a>
+        <div class="spacer"></div>
+        <button type="button" class="btn-primary" id="btn-next" disabled>Tiếp tục</button>
+    </div>
+
+    <!-- Thanh thao tác dính đáy: bước 2–4 (nội dung do JS dựng) -->
+    <div class="action-bar" id="bar-flow" hidden></div>
+
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/components/dialog.js"></script>
+    <script src="/js/components/dialogs.js"></script>
+    <script src="/js/components/back-to-top.js"></script>
+    <script src="/js/accounts_common.js"></script>
+    <!-- Đọc .xlsx/.csv trên trình duyệt. Nên tải bản về và đặt trong /js/vendor/ thay vì dùng CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="/js/accounts_import_core.js"></script>
+    <script src="/js/admin_accounts_import.js"></script>
+    <script src="/js/admin_accounts_import_flow.js"></script>
+</body>
+</html>

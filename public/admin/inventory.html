@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kho thiết bị - Quản trị viên</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/requests.css">
+    <link rel="stylesheet" href="/css/handoffs.css">
+    <link rel="stylesheet" href="/css/inventory.css">
+</head>
+<body>
+    <div id="app-shell" data-role="admin" data-active="inventory" data-title="Kho thiết bị">
+
+        <header class="page-head">
+            <div class="page-head-row">
+                <div class="page-head-title">
+                    <h1>Kho thiết bị</h1>
+                    <p>Quản lý số lượng, tình trạng, vị trí lưu trữ và các lần nhập kho.</p>
+                </div>
+                <a class="btn-primary as-link" href="/admin/inventory-new">Thêm thiết bị</a>
+            </div>
+            <div class="filter-row">
+                <input class="search" id="search" type="search" placeholder="Tìm tên, mã hoặc vị trí lưu trữ…" aria-label="Tìm tên, mã hoặc vị trí lưu trữ">
+                <button type="button" class="chip active" data-filter="all">Tất cả</button>
+                <button type="button" class="chip" data-filter="available">Khả dụng</button>
+                <button type="button" class="chip" data-filter="borrowing">Đang mượn</button>
+                <button type="button" class="chip" data-filter="maintenance">Bảo dưỡng</button>
+            </div>
+        </header>
+
+        <div class="inv-stats" aria-label="Tổng quan kho">
+            <div class="inv-stat"><span class="inv-stat-label">Tổng số thiết bị</span><span class="inv-stat-value" id="st-total">00</span><span class="inv-stat-sub" id="st-codes">0 mã thiết bị trong kho</span></div>
+            <div class="inv-stat"><span class="inv-stat-label">Khả dụng</span><span class="inv-stat-value ok" id="st-available">00</span><span class="inv-stat-sub">Sẵn sàng cho yêu cầu mới</span></div>
+            <div class="inv-stat"><span class="inv-stat-label">Đang mượn</span><span class="inv-stat-value" id="st-borrowing">00</span><span class="inv-stat-sub">Theo các phiếu đã bàn giao</span></div>
+            <div class="inv-stat"><span class="inv-stat-label">Ngừng cho mượn</span><span class="inv-stat-value warn" id="st-stopped">00</span><span class="inv-stat-sub">Đang kiểm tra hoặc bảo dưỡng</span></div>
+        </div>
+
+        <div class="req-table inv-table">
+            <div class="req-row head">
+                <span>Thiết bị</span><span>Tổng / khả dụng</span><span>Đang mượn</span><span>Tình trạng</span><span>Thao tác</span>
+            </div>
+            <div id="inv-body"></div>
+        </div>
+
+        <div class="ho-foot">
+            <div class="list-meta" id="list-meta" aria-live="polite"></div>
+            <nav class="pager" id="pager" aria-label="Phân trang" hidden></nav>
+        </div>
+
+        <button type="button" class="to-top" id="to-top" aria-label="Về đầu trang">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+        </button>
+
+    </div>
+
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/admin_inventory.js"></script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tổng quan - Học sinh</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/teacher.css">
+    <link rel="stylesheet" href="/css/student.css">
+</head>
+<body class="teacher-page student-page">
+    <div id="app-shell" data-role="student" data-active="dashboard" data-title="Tổng quan">
+        <div class="teacher-message" id="page-message" role="status" tabindex="-1" hidden></div>
+        <div class="teacher-page-header">
+            <header class="teacher-heading">
+                <div>
+                    <h1 id="greeting">Chào bạn, sẵn sàng khám phá STEM?</h1>
+                    <p id="greeting-sub">Xem lịch học, chuẩn bị thiết bị và tiếp tục dự án của bạn.</p>
+                </div>
+            </header>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span>Thiết bị đang mượn</span>
+                <strong class="teacher-stat warning" id="stat-borrowing">—</strong>
+                <small id="stat-borrowing-detail">Đang tải…</small>
+            </div>
+            <div class="stat-card">
+                <span>Phiếu chờ nhận</span>
+                <strong class="teacher-stat" id="stat-ready">—</strong>
+                <small>Đã duyệt · Đến phòng STEM nhận đồ</small>
+            </div>
+            <div class="stat-card">
+                <span>Buổi học sắp tới</span>
+                <strong class="teacher-stat" id="stat-sessions">—</strong>
+                <small id="stat-sessions-detail">Lịch của lớp trong tuần</small>
+            </div>
+        </div>
+
+        <div class="teacher-columns">
+            <section class="card">
+                <div class="teacher-section-head">
+                    <h2>Buổi học sắp tới</h2>
+                    <a class="btn-secondary" href="/student/schedule">Xem lịch học</a>
+                </div>
+                <div class="teacher-stack" id="upcoming-sessions">
+                    <p class="teacher-empty">Đang tải lịch học…</p>
+                </div>
+            </section>
+            <aside class="teacher-stack" id="todo-list" aria-label="Việc cần làm">
+                <p class="teacher-empty">Đang tải…</p>
+            </aside>
+        </div>
+
+        <section class="teacher-stack">
+            <div class="teacher-section-head">
+                <h2>Chuẩn bị cho buổi học</h2>
+                <a class="btn-secondary" href="/student/materials">Xem tài liệu</a>
+            </div>
+            <div class="teacher-grid" id="documents">
+                <p class="teacher-empty">Đang tải tài liệu…</p>
+            </div>
+        </section>
+    </div>
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/components/dialog.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/teacher_common.js"></script>
+    <script src="/js/components/back-to-top.js"></script>
+    <script src="/js/student_dashboard.js"></script>
+</body>
+</html>

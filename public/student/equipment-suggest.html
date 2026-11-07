@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gợi ý thiết bị từ ý tưởng - Học sinh</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/teacher.css">
+    <link rel="stylesheet" href="/css/student.css">
+</head>
+<body class="teacher-page student-page">
+    <div id="app-shell" data-role="student" data-active="equipment" data-title="Gợi ý thiết bị từ ý tưởng">
+        <div class="teacher-message" id="page-message" role="status" tabindex="-1" hidden></div>
+        <div class="teacher-page-header">
+            <header class="teacher-heading">
+                <div>
+                    <h1>Gợi ý thiết bị từ ý tưởng</h1>
+                    <p>Mô tả dự án để tìm các linh kiện phù hợp đang có trong phòng STEM.</p>
+                </div>
+                <div class="teacher-actions">
+                    <a class="btn-secondary" href="/student/equipment">Quay lại danh sách</a>
+                </div>
+            </header>
+        </div>
+
+        <section class="card suggest-form" aria-label="Ý tưởng dự án">
+            <label class="field" for="idea-input">Bạn muốn làm gì?
+                <textarea id="idea-input" rows="5" maxlength="300" placeholder="Ví dụ: Xe tự hành tránh vật cản cho bài thực hành Arduino."></textarea>
+            </label>
+            <button type="button" class="btn-primary" id="idea-submit">Tạo gợi ý</button>
+        </section>
+
+        <div id="suggest-result" hidden>
+            <div class="student-note" role="note">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+                <div>
+                    <strong>Gợi ý tham khảo cho dự án của bạn</strong>
+                    <p id="suggest-summary" hidden></p>
+                    <p>Kiểm tra lại số lượng, tính tương thích và trao đổi với giáo viên trước khi gửi yêu cầu.</p>
+                </div>
+            </div>
+            <div class="borrow-table suggest-table" id="suggest-table" role="table" aria-label="Thiết bị gợi ý">
+                <div class="suggest-row head" role="row">
+                    <span role="columnheader">Thiết bị</span>
+                    <span role="columnheader">Vai trò trong dự án</span>
+                    <span role="columnheader">Số lượng gợi ý</span>
+                    <span role="columnheader">Khả dụng</span>
+                </div>
+                <div id="suggest-rows"></div>
+            </div>
+            <div><button type="button" class="btn-primary" id="suggest-use">Dùng gợi ý để tạo phiếu</button></div>
+        </div>
+    </div>
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/components/dialog.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/teacher_common.js"></script>
+    <script src="/js/components/back-to-top.js"></script>
+    <script src="/js/borrow_cart.js"></script>
+    <script src="/js/student_equipment_suggest.js"></script>
+</body>
+</html>

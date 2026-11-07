@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tổng quan - Giáo viên</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/teacher.css">
+</head>
+<body class="teacher-page">
+    <div id="app-shell" data-role="teacher" data-active="dashboard" data-title="Tổng quan">
+        <div class="teacher-message" id="page-message" role="status" tabindex="-1" hidden></div>
+        <div class="teacher-page-header">
+            <header class="teacher-heading">
+                <div>
+                    <h1 id="greeting">Chào thầy cô</h1>
+                    <p id="today-label">Sẵn sàng cho buổi thực hành hôm nay.</p>
+                </div>
+                <a class="btn-primary" href="/teacher/schedule#booking-form">Đăng ký phòng</a>
+            </header>
+        </div>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span>Buổi dạy hôm nay</span>
+                <strong class="teacher-stat" id="stat-today">—</strong>
+                    <small id="stat-today-detail">Đã xác nhận phòng</small>
+            </div>
+            <div class="stat-card">
+                <span>Đặt phòng chờ duyệt</span>
+                <strong class="teacher-stat" id="stat-pending">—</strong>
+                    <small id="stat-pending-detail">Đang chờ quản lý xét duyệt</small>
+            </div>
+            <div class="stat-card">
+                <span>Buổi chưa có nhận xét</span>
+                <strong class="teacher-stat warning" id="stat-reviews">—</strong>
+                <small>Hoàn tất sổ đầu bài sau buổi dạy</small>
+            </div>
+        </div>
+        <div class="teacher-columns">
+            <section class="card">
+                <div class="teacher-section-head">
+                    <h2>Lịch dạy của thầy</h2>
+                    <div class="teacher-inline">
+                        <button type="button" class="icon-btn" id="week-prev" aria-label="Tuần trước">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+                        </button>
+                        <span id="week-label"></span>
+                        <button type="button" class="icon-btn" id="week-next" aria-label="Tuần sau">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="teacher-week" id="week-days"></div>
+                <h3 id="selected-date"></h3>
+                <div class="teacher-grid two" id="today-bookings">
+                    <p class="teacher-empty">Đang tải lịch dạy…</p>
+                </div>
+                <a class="teacher-link" href="/teacher/schedule">Xem lịch dạy đầy đủ</a>
+            </section>
+            <aside class="teacher-stack">
+                <section class="card">
+                    <div class="teacher-section-head"><h2>Việc cần hoàn tất</h2><span class="teacher-badge pending" id="review-count"></span></div>
+                    <p>Bổ sung nhận xét sau buổi dạy để hoàn tất sổ đầu bài.</p>
+                    <div id="review-tasks">Đang tải…</div>
+                </section>
+                <div class="teacher-warning" id="pending-info" hidden></div>
+            </aside>
+        </div>
+        <section class="teacher-stack">
+            <div class="teacher-section-head">
+                <div>
+                    <h2>Tài liệu gần đây</h2>
+                    <p>Chuẩn bị bài giảng và chia sẻ tài liệu cho học sinh.</p>
+                </div>
+                <div class="teacher-actions">
+                    <a class="teacher-link" href="/teacher/materials">Xem thư viện</a>
+                    <a class="btn-secondary" href="/teacher/materials?new=1">Đăng tài liệu</a>
+                </div>
+            </div>
+            <div class="teacher-grid" id="recent-materials">Đang tải tài liệu…</div>
+        </section>
+    </div>
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/components/dialog.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/teacher_common.js"></script>
+    <script src="/js/components/back-to-top.js"></script>
+    <script src="/js/teacher_dashboard.js"></script>
+</body>
+</html>
