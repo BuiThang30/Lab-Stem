@@ -17,6 +17,7 @@
 <body class="teacher-page">
     <div id="app-shell" data-role="teacher" data-active="schedule" data-title="Lịch dạy & đặt phòng">
         <div class="teacher-message" id="page-message" role="status" tabindex="-1" hidden></div>
+        <div id="live-status"></div>
         <div class="teacher-page-header">
             <header class="teacher-heading">
                 <div>
@@ -79,36 +80,52 @@
                 </label>
                 <div class="teacher-form-row">
                     <label class="field">
-                        <span>Bắt đầu *</span>
-                        <input type="time" id="booking-start" required>
+                        <span>Từ tiết *</span>
+                        <select id="booking-start" required></select>
                     </label>
                     <label class="field">
-                        <span>Kết thúc *</span>
-                        <input type="time" id="booking-end" required>
+                        <span>Đến tiết *</span>
+                        <select id="booking-end" required></select>
                     </label>
                 </div>
-                <label class="teacher-check">
-                    <input type="checkbox" id="is-class" checked>
-                    Đăng kèm lịch học
-                </label>
-                <div class="teacher-stack" id="class-fields">
-                    <label class="field">
-                        <span>Lớp dạy *</span>
-                        <input id="booking-class" maxlength="50" placeholder="Ví dụ: 11A1" required>
-                    </label>
-                    <label class="field">
-                        <span>Tên bài dạy *</span>
-                        <input id="booking-lesson" maxlength="200" required>
-                    </label>
+                <div class="card booking-auto" aria-live="polite">
+                    <p><span>Giáo viên</span> <strong id="auto-teacher">—</strong></p>
+                    <p><span>Phòng</span> <strong id="auto-room">—</strong></p>
+                    <p><span>Thời gian</span> <strong id="auto-time">Chọn ngày và tiết</strong></p>
                 </div>
-                <label class="field">
-                    <span>Mục đích sử dụng *</span>
-                    <textarea id="booking-purpose" maxlength="2000" rows="3" required></textarea>
-                </label>
+                <small id="busy-note"></small>
+                <details class="booking-more">
+                    <summary>Thông tin thêm (không bắt buộc)</summary>
+                    <div class="teacher-form-row">
+                        <label class="field">
+                            <span>Tổ / nhóm chuyên môn</span>
+                            <select id="booking-group"><option value="">— Không chọn —</option></select>
+                        </label>
+                        <label class="field">
+                            <span>Số học sinh</span>
+                            <input type="number" id="booking-attendees" min="1" max="500" inputmode="numeric" placeholder="Ví dụ: 35">
+                        </label>
+                    </div>
+                    <div class="teacher-form-row">
+                        <label class="field">
+                            <span>Lớp dạy</span>
+                            <input id="booking-class" maxlength="50" placeholder="Ví dụ: 11A1">
+                        </label>
+                        <label class="field">
+                            <span>Tên bài dạy</span>
+                            <input id="booking-lesson" maxlength="200">
+                        </label>
+                    </div>
+                    <small>Nhập lớp dạy để buổi học hiện trong lịch của lớp đó.</small>
+                    <label class="field">
+                        <span>Mục đích sử dụng</span>
+                        <textarea id="booking-purpose" maxlength="2000" rows="3" placeholder="Để trống = Dạy học tại phòng STEM"></textarea>
+                    </label>
+                </details>
                 <div>
                     <button class="btn-primary" type="submit" id="booking-submit">Gửi yêu cầu</button>
                 </div>
-                <small>Thông tin giáo viên được tự điền từ hồ sơ.</small>
+                <small>Chỉ cần chọn ngày và tiết; các thông tin còn lại được tự điền.</small>
             </form>
         </div>
         <section class="teacher-stack">
@@ -121,6 +138,7 @@
     <script src="/js/request_utils.js"></script>
     <script src="/js/teacher_common.js"></script>
     <script src="/js/components/back-to-top.js"></script>
+    <script src="/js/components/live-status.js"></script>
     <script src="/js/teacher_schedule.js"></script>
 </body>
 </html>

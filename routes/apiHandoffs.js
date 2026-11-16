@@ -101,6 +101,7 @@ router.get('/', (req, res) => {
         if (type !== 'room') {
             const list = db.prepare(`
                 SELECT br.id, br.ticket_code, br.status, br.expected_return_date, br.handled_at, br.handed_at, br.returned_at,
+                       date(br.returned_at, 'localtime') AS returned_on,
                        u.full_name, u.role, u.class_name,
                        (SELECT COUNT(*) FROM borrow_request_items WHERE request_id = br.id) AS type_count,
                        (SELECT COALESCE(SUM(COALESCE(delivered_qty, quantity)), 0) FROM borrow_request_items WHERE request_id = br.id) AS total_qty,
@@ -118,6 +119,8 @@ router.get('/', (req, res) => {
                     full_name: r.full_name, role: r.role, class_name: r.class_name,
                     content: r.type_count > 1 ? `${r.type_count} loại · ${r.total_qty} thiết bị` : `${r.first_name || 'Thiết bị'} × ${r.first_qty ?? 0}`,
                     due_date: r.expected_return_date, due_time: null,
+                    returned_on: r.returned_on || null,   // ngày thực nhận lại (tab Lịch sử)
+                    late_days: overdue ? Math.round((Date.parse(now) - Date.parse(r.expected_return_date)) / 86400000) : 0,
                     status: r.status === 'returned' ? 'returned' : overdue ? 'overdue' : r.status === 'approved' ? 'waiting' : 'borrowing',
                     overdue,
                     event_at: tab === 'pending' ? r.handled_at : tab === 'borrowing' ? r.handed_at : r.returned_at
@@ -192,6 +195,8 @@ router.get('/:type/:id', (req, res) => {
                 overdue: stage === 'active' && r.expected_return_date < today(),
                 full_name: r.full_name, role: r.role, class_name: r.class_name,
                 purpose: r.purpose, expected_return_date: r.expected_return_date,
+                requested_return_date: r.requested_return_date,
+                late_days: stage === 'active' && r.expected_return_date < today() ? Math.round((Date.parse(today()) - Date.parse(r.expected_return_date)) / 86400000) : 0,
                 handled_at: r.handled_at, handed_at: r.handed_at, returned_at: r.returned_at,
                 handover_note: r.handover_note, return_note: r.return_note,
                 handler,
@@ -272,12 +277,26 @@ router.put('/:type/:id/handover', (req, res) => {
             if (parsed.error) return fail(res, parsed.status || 400, parsed.error);
             if (!parsed.items.some(i => i.qty > 0)) return fail(res, 400, 'Cần giao ít nhất 1 thiết bị.');
 
+            // Ngày nhận lại: mặc định giữ ngày người mượn đã đề nghị; admin có thể chỉnh lại khi giao đồ
+            let returnDate = r.expected_return_date;
+            if (req.body.return_date !== undefined && req.body.return_date !== null && req.body.return_date !== '') {
+                const d = clean(req.body.return_date, 10);
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) !== d) {
+                    return fail(res, 400, 'Ngày nhận lại không hợp lệ.');
+                }
+                if (d < today()) return fail(res, 400, 'Ngày nhận lại không được trước ngày bàn giao.');
+                returnDate = d;
+            }
+            const changedDate = returnDate !== r.expected_return_date;
+
             const result = db.transaction(() => {
                 const upd = db.prepare(`
                     UPDATE borrow_requests
-                    SET status = 'borrowing', handed_at = CURRENT_TIMESTAMP, handed_by = ?, handover_note = ?
+                    SET status = 'borrowing', handed_at = CURRENT_TIMESTAMP, handed_by = ?, handover_note = ?,
+                        expected_return_date = ?,
+                        requested_return_date = CASE WHEN ? THEN COALESCE(requested_return_date, expected_return_date) ELSE requested_return_date END
                     WHERE id = ? AND status = 'approved'
-                `).run(adminId, note || null, id);
+                `).run(adminId, note || null, returnDate, changedDate ? 1 : 0, id);
                 if (upd.changes === 0) return 'conflict';
 
                 for (const i of parsed.items) {
@@ -299,7 +318,7 @@ router.put('/:type/:id/handover', (req, res) => {
 
             safe(() => notifyUser(r.user_id, {
                 title: 'Đã bàn giao thiết bị',
-                content: `${r.ticket_code} · Hạn trả ${r.expected_return_date}`,
+                content: `${r.ticket_code} · Ngày nhận lại ${returnDate.split('-').reverse().join('/')}`,
                 category: 'Bàn giao',
                 link: null
             }));

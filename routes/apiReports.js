@@ -8,8 +8,10 @@ const { formatCode } = require('../db/notify');
 router.use(isAuthenticated, checkRole('admin'));
 
 const PAGE_SIZE = 10;
-const TYPES = ['inventory', 'maintenance', 'stock_in'];
-const DEFAULT_CATEGORIES = ['Vi điều khiển', 'Cảm biến', 'Robot & cơ khí', 'Điện tử cơ bản', 'Phụ kiện', 'Dụng cụ', 'Khác'];
+const STAT_TYPES = ['stock_stats', 'movement', 'usage_frequency', 'room_usage', 'teacher_usage'];   // báo cáo thống kê, số liệu dạng bảng
+const TYPES = ['inventory', 'maintenance', 'stock_in', ...STAT_TYPES];
+const NO_SCOPE = ['maintenance', 'room_usage', 'teacher_usage'];   // không lọc theo lĩnh vực thiết bị
+const DEFAULT_CATEGORIES = ['Vi điều khiển', 'Cảm biến', 'Robot & cơ khí', 'Điện tử cơ bản', 'Linh kiện', 'Phụ kiện', 'Dụng cụ', 'Khác'];
 const MAX_COUNT = 99999;
 
 const clean = (v, max) => String(v ?? '').trim().slice(0, max);
@@ -43,11 +45,150 @@ function stockLines(scope) {
 
 const sum = (arr, key) => arr.reduce((t, x) => t + (Number(x[key]) || 0), 0);
 
+/* ---------- Các báo cáo thống kê (stock_stats · movement · usage_frequency · room_usage · teacher_usage) ----------
+   Dữ liệu dạng bảng: data.tables = [{ title, columns: [...], rows: [[...], ...] }], dùng chung cho xem trước, in PDF và xuất Excel. */
+const { periodsOverlapping, PERIODS } = require('../db/periods');
+const MAX_DETAIL_ROWS = 400;
+const hm = (t) => String(t || '').slice(0, 5);
+const mins = (a, b) => { const m = (x) => Number(x.slice(0, 2)) * 60 + Number(x.slice(3, 5)); return Math.max(0, m(b) - m(a)); };
+const hours = (m) => Math.round((m / 60) * 10) / 10;
+
+// Số tiết của một buổi: đếm các tiết chạm tới; buổi ngoài khung tiết thì quy đổi 45 phút / tiết
+function periodsOf(start, end) {
+    const hit = periodsOverlapping(start, end);
+    if (hit.length) {
+        const a = hit[0], b = hit[hit.length - 1];
+        const label = a.session === b.session ? (hit.length === 1 ? a.label : `Tiết ${a.no}–${b.no}`) : `${a.label}–${b.label}`;
+        return { count: hit.length, label: `${label} (${a.session === 'morning' ? 'sáng' : 'chiều'})` };
+    }
+    return { count: Math.max(1, Math.ceil(mins(start, end) / 45)), label: `${start}–${end}` };
+}
+
+// Các buổi dùng phòng ĐÃ diễn ra trong kỳ (cùng cách tính với Sổ đầu bài)
+function endedBookings(from, to) {
+    return db.prepare(`
+        SELECT rb.id, rb.usage_date AS date, rb.start_time AS s, rb.end_time AS e, rb.class_name, rb.lesson_name, rb.purpose,
+               rm.name AS room, u.id AS teacher_id, u.full_name AS teacher
+        FROM room_bookings rb JOIN rooms rm ON rm.id = rb.room_id JOIN users u ON u.id = rb.teacher_id
+        WHERE rb.status IN ('approved', 'finished') AND rb.usage_date BETWEEN ? AND ?
+          AND (rb.status = 'finished' OR datetime(rb.usage_date || ' ' || rb.end_time) <= datetime('now', 'localtime'))
+        ORDER BY rb.usage_date, rb.start_time
+    `).all(from, to).map((r) => {
+        const s = hm(r.s), e = hm(r.e), p = periodsOf(s, e);
+        return { ...r, s, e, periods: p.count, period_label: p.label, minutes: mins(s, e) };
+    });
+}
+
+function buildStats(type, { from, to, scope }) {
+    const byCat = scope !== 'all';
+    const scopeLabel = byCat ? scope : 'Toàn bộ kho thiết bị';
+    const catArgs = byCat ? [scope] : [];
+    const wrap = (summary, tables) => ({ data: { scope, scope_label: scopeLabel, summary, tables } });
+
+    if (type === 'stock_stats') {
+        const cats = new Map(db.prepare('SELECT id, category FROM equipment').all().map((r) => [r.id, r.category || 'Khác']));
+        const lines = stockLines(scope).map((l) => ({ ...l, category: cats.get(l.id) }));
+        const perCat = new Map();
+        lines.forEach((l) => {
+            const c = perCat.get(l.category) || { codes: 0, system: 0, available: 0, borrowing: 0, stopped: 0 };
+            c.codes++; c.system += l.system; c.available += l.available; c.borrowing += l.borrowing; c.stopped += l.stopped;
+            perCat.set(l.category, c);
+        });
+        return wrap(
+            { codes: lines.length, total: sum(lines, 'system'), available: sum(lines, 'available'), borrowing: sum(lines, 'borrowing'), stopped: sum(lines, 'stopped'), as_of: today() },
+            [
+                { title: 'Thống kê theo lĩnh vực', columns: ['Lĩnh vực', 'Số mã', 'Tổng', 'Khả dụng', 'Đang mượn', 'Bảo dưỡng / ngừng'],
+                  rows: [...perCat.entries()].map(([c, v]) => [c, v.codes, v.system, v.available, v.borrowing, v.stopped]) },
+                { title: 'Chi tiết từng thiết bị', columns: ['Mã', 'Thiết bị', 'Lĩnh vực', 'Tổng', 'Khả dụng', 'Đang mượn', 'Bảo dưỡng / ngừng'],
+                  rows: lines.map((l) => [l.code, l.name, l.category, l.system, l.available, l.borrowing, l.stopped]) }
+            ]);
+    }
+
+    if (type === 'movement') {
+        const eq = db.prepare(`SELECT id, code, name, total_quantity FROM equipment ${byCat ? 'WHERE category = ?' : ''} ORDER BY code`).all(...catArgs);
+        const q = (sql, ...a) => new Map(db.prepare(sql).all(...a).map((r) => [r.id, r.n]));
+        const inRange = q('SELECT equipment_id AS id, SUM(quantity) AS n FROM equipment_stock_in WHERE received_date BETWEEN ? AND ? GROUP BY 1', from, to);
+        const after = q('SELECT equipment_id AS id, SUM(quantity) AS n FROM equipment_stock_in WHERE received_date > ? GROUP BY 1', to);
+        const lent = q(`SELECT i.equipment_id AS id, SUM(COALESCE(i.delivered_qty, 0)) AS n FROM borrow_request_items i JOIN borrow_requests br ON br.id = i.request_id
+                        WHERE br.handed_at IS NOT NULL AND date(br.handed_at, 'localtime') BETWEEN ? AND ? GROUP BY 1`, from, to);
+        const back = q(`SELECT i.equipment_id AS id, SUM(COALESCE(i.returned_qty, 0)) AS n FROM borrow_request_items i JOIN borrow_requests br ON br.id = i.request_id
+                        WHERE br.returned_at IS NOT NULL AND date(br.returned_at, 'localtime') BETWEEN ? AND ? GROUP BY 1`, from, to);
+        const bad = q(`SELECT equipment_id AS id, SUM(quantity) AS n FROM equipment_incidents WHERE date(created_at, 'localtime') BETWEEN ? AND ? GROUP BY 1`, from, to);
+        const rows = [];
+        eq.forEach((e) => {
+            const g = (m) => m.get(e.id) || 0;
+            const closing = e.total_quantity - g(after), opening = closing - g(inRange);
+            if (opening <= 0 && closing <= 0 && !g(lent) && !g(back) && !g(bad)) return;   // chưa tồn tại trong kỳ
+            rows.push([e.code, e.name, Math.max(0, opening), g(inRange), Math.max(0, closing), g(lent), g(back), g(bad)]);
+        });
+        const col = (i) => rows.reduce((t, r) => t + r[i], 0);
+        return wrap(
+            { codes: rows.length, opening: col(2), stock_in: col(3), closing: col(4), lent: col(5), returned: col(6), incidents: col(7) },
+            [{ title: 'Biến động từng thiết bị trong kỳ', columns: ['Mã', 'Thiết bị', 'Đầu kỳ', 'Nhập thêm', 'Cuối kỳ', 'Cho mượn', 'Nhận lại', 'Hỏng / thiếu'], rows }]);
+    }
+
+    if (type === 'usage_frequency') {
+        const rows = db.prepare(`
+            SELECT e.code, e.name, COUNT(DISTINCT br.id) AS loans, COALESCE(SUM(i.delivered_qty), 0) AS qty,
+                   COUNT(DISTINCT br.user_id) AS users, MAX(date(br.handed_at, 'localtime')) AS last_on
+            FROM equipment e
+            LEFT JOIN (borrow_request_items i JOIN borrow_requests br
+                       ON br.id = i.request_id AND br.handed_at IS NOT NULL AND date(br.handed_at, 'localtime') BETWEEN ? AND ?)
+                   ON i.equipment_id = e.id
+            ${byCat ? 'WHERE e.category = ?' : ''}
+            GROUP BY e.id ORDER BY loans DESC, qty DESC, e.code
+        `).all(from, to, ...catArgs);
+        const used = rows.filter((r) => r.last_on);
+        return wrap(
+            { codes: rows.length, used: used.length, unused: rows.length - used.length, loans: used.reduce((t, r) => t + r.loans, 0), quantity: used.reduce((t, r) => t + r.qty, 0) },
+            [{ title: 'Tần suất sử dụng từng thiết bị', columns: ['Hạng', 'Mã', 'Thiết bị', 'Số lượt mượn', 'Số lượng đã giao', 'Số người mượn', 'Lần gần nhất'],
+               rows: rows.map((r, i) => [r.last_on ? i + 1 : '—', r.code, r.name, r.last_on ? r.loans : 0, r.last_on ? r.qty : 0, r.last_on ? r.users : 0, r.last_on || 'Chưa sử dụng']) }]);
+    }
+
+    if (type === 'room_usage') {
+        const list = endedBookings(from, to);
+        const group = (keyFn, init) => { const m = new Map(); list.forEach((b) => { const k = keyFn(b); const g = m.get(k) || init(b); g.n++; g.p += b.periods; g.m += b.minutes; g.t.add(b.teacher_id); g.c.add(b.class_name || ''); m.set(k, g); }); return m; };
+        const byRoom = group((b) => b.room, (b) => ({ k: b.room, n: 0, p: 0, m: 0, t: new Set(), c: new Set() }));
+        const byDay = group((b) => b.date, (b) => ({ k: b.date, n: 0, p: 0, m: 0, t: new Set(), c: new Set() }));
+        const days = new Set(list.map((b) => b.date)).size;
+        return wrap(
+            { sessions: list.length, periods: sum(list, 'periods'), hours: hours(sum(list, 'minutes')), rooms: byRoom.size, days },
+            [
+                { title: 'Theo phòng', columns: ['Phòng', 'Số lượt', 'Số tiết', 'Số giờ', 'Số giáo viên', 'Số lớp'],
+                  rows: [...byRoom.values()].map((g) => [g.k, g.n, g.p, hours(g.m), g.t.size, [...g.c].filter(Boolean).length]) },
+                { title: 'Theo ngày', columns: ['Ngày', 'Số lượt', 'Số tiết', 'Số giờ'],
+                  rows: [...byDay.values()].map((g) => [g.k, g.n, g.p, hours(g.m)]) }
+            ]);
+    }
+
+    // teacher_usage
+    const list = endedBookings(from, to);
+    const teachers = new Map();
+    const T = (id, name) => { if (!teachers.has(id)) teachers.set(id, { name, n: 0, p: 0, loans: 0, qty: 0 }); return teachers.get(id); };
+    list.forEach((b) => { const t = T(b.teacher_id, b.teacher); t.n++; t.p += b.periods; });
+    db.prepare(`
+        SELECT u.id, u.full_name, COUNT(DISTINCT br.id) AS loans, COALESCE(SUM(i.delivered_qty), 0) AS qty
+        FROM borrow_requests br JOIN users u ON u.id = br.user_id AND u.role = 'teacher'
+        LEFT JOIN borrow_request_items i ON i.request_id = br.id
+        WHERE br.handed_at IS NOT NULL AND date(br.handed_at, 'localtime') BETWEEN ? AND ? GROUP BY u.id
+    `).all(from, to).forEach((r) => { const t = T(r.id, r.full_name); t.loans = r.loans; t.qty = r.qty; });
+    const rows = [...teachers.values()].sort((a, b) => b.p - a.p || b.loans - a.loans || a.name.localeCompare(b.name, 'vi'));
+    const detail = list.slice(0, MAX_DETAIL_ROWS).map((b) => [b.date, b.teacher, b.room, b.class_name || '—', b.period_label, b.lesson_name || b.purpose || '—']);
+    return wrap(
+        { teachers: rows.length, sessions: sum(rows, 'n'), periods: sum(rows, 'p'), loans: sum(rows, 'loans'), quantity: sum(rows, 'qty') },
+        [
+            { title: 'Theo giáo viên', columns: ['Giáo viên', 'Lượt dùng phòng STEM', 'Số tiết dùng phòng', 'Lượt mượn thiết bị', 'Số thiết bị đã nhận'],
+              rows: rows.map((t) => [t.name, t.n, t.p, t.loans, t.qty]) },
+            { title: `Chi tiết các buổi dùng phòng${list.length > MAX_DETAIL_ROWS ? ` (${MAX_DETAIL_ROWS} buổi đầu)` : ''}`, columns: ['Ngày', 'Giáo viên', 'Phòng', 'Lớp', 'Tiết', 'Nội dung'], rows: detail }
+        ]);
+}
+
 /* Dựng "ảnh chụp" số liệu của báo cáo theo loại.
    inventory: counts = { [equipmentId]: số kiểm kê thực tế } — thiếu thì mặc định bằng số hệ thống
    strict = true (khi lưu): báo lỗi nếu số kiểm kê không hợp lệ hoặc phạm vi không có thiết bị */
 function buildSnapshot(type, { from, to, scope, counts }, strict) {
     const scopeLabel = scope === 'all' ? 'Toàn bộ kho thiết bị' : scope;
+    if (STAT_TYPES.includes(type)) return buildStats(type, { from, to, scope });
 
     if (type === 'inventory') {
         const lines = stockLines(scope);
@@ -132,7 +273,7 @@ function parseBody(b) {
     if (from > to) return { error: 'Ngày bắt đầu không được sau ngày kết thúc.' };
     if (days(from, to) > 366) return { error: 'Kỳ báo cáo tối đa 12 tháng.' };
 
-    let scope = type === 'maintenance' ? 'all' : clean(b.scope, 80) || 'all';
+    let scope = NO_SCOPE.includes(type) ? 'all' : clean(b.scope, 80) || 'all';
     if (scope !== 'all' && !categories().includes(scope)) return { error: 'Phạm vi báo cáo không hợp lệ.' };
 
     const counts = b.counts && typeof b.counts === 'object' && !Array.isArray(b.counts) ? b.counts : {};
@@ -175,7 +316,9 @@ router.get('/', (req, res) => {
 
         const rows = db.prepare(`
             SELECT r.id, r.type, r.name, r.period_from, r.period_to, r.status,
-                   date(r.created_at, 'localtime') AS created_on, u.full_name AS author
+                   date(r.created_at, 'localtime') AS created_on, u.full_name AS author,
+                   (SELECT COUNT(*) FROM report_submissions s WHERE s.report_id = r.id) AS sent_count,
+                   (SELECT date(MAX(s.sent_at), 'localtime') FROM report_submissions s WHERE s.report_id = r.id) AS sent_on
             FROM reports r LEFT JOIN users u ON u.id = r.created_by
             ORDER BY r.id DESC
         `).all()
@@ -231,7 +374,7 @@ router.get('/live', (req, res) => {
         const type = String(req.query.type || '');
         const from = clean(req.query.from, 10);
         const to = clean(req.query.to, 10);
-        const scope = type === 'maintenance' ? 'all' : clean(req.query.scope, 80) || 'all';
+        const scope = NO_SCOPE.includes(type) ? 'all' : clean(req.query.scope, 80) || 'all';
         if (!TYPES.includes(type)) return fail(res, 400, 'Loại báo cáo không hợp lệ.');
         if (!isDate(from) || !isDate(to) || from > to) return fail(res, 400, 'Kỳ báo cáo không hợp lệ.');
         if (scope !== 'all' && !categories().includes(scope)) return fail(res, 400, 'Phạm vi báo cáo không hợp lệ.');
@@ -320,6 +463,40 @@ router.post('/:id/complete', (req, res) => {
             db.prepare("UPDATE reports SET status = 'completed', completed_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'draft'").run(id);
         }
         res.status(200).json({ success: true, id, code: formatCode('BC', id) });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+});
+
+/* ---------- Gửi báo cáo cấp trên ----------
+   Hệ thống không tự gửi email: ghi lại mỗi lần gửi (gửi cho ai, hình thức nào, ngày nào) để báo cáo luôn có dấu vết đã nộp. */
+const METHODS = ['file', 'email', 'paper'];
+
+router.get('/:id/submissions', (req, res) => {
+    const id = idOf(req);
+    if (!id) return fail(res, 400, 'Yêu cầu không hợp lệ');
+    const rows = db.prepare(`
+        SELECT s.id, s.recipient, s.method, s.note, s.sent_at, u.full_name AS sender
+        FROM report_submissions s LEFT JOIN users u ON u.id = s.sent_by
+        WHERE s.report_id = ? ORDER BY s.id DESC
+    `).all(id);
+    res.status(200).json({ success: true, data: rows });
+});
+
+router.post('/:id/submissions', (req, res) => {
+    try {
+        const id = idOf(req);
+        if (!id) return fail(res, 400, 'Yêu cầu không hợp lệ');
+        const row = db.prepare('SELECT status FROM reports WHERE id = ?').get(id);
+        if (!row) return fail(res, 404, 'Không tìm thấy báo cáo này.');
+        if (row.status !== 'completed') return fail(res, 409, 'Hãy hoàn tất báo cáo (xuất PDF) trước khi gửi cấp trên.');
+        const recipient = clean((req.body || {}).recipient, 150);
+        if (!recipient) return fail(res, 400, 'Nhập đơn vị hoặc người nhận báo cáo.');
+        const method = METHODS.includes((req.body || {}).method) ? req.body.method : 'file';
+        const note = clean((req.body || {}).note, 500);
+        const r = db.prepare('INSERT INTO report_submissions (report_id, recipient, method, note, sent_by) VALUES (?, ?, ?, ?, ?)')
+            .run(id, recipient, method, note || null, req.session.user.id);
+        res.status(201).json({ success: true, id: r.lastInsertRowid });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });
     }

@@ -31,6 +31,9 @@
         </div>
 
         <section class="card suggest-form" aria-label="Ý tưởng dự án">
+            <label class="field" for="session-select">Báo lớp đến học phòng STEM (không bắt buộc)
+                <select id="session-select"><option value="">Không chọn buổi học</option></select>
+            </label>
             <label class="field" for="idea-input">Bạn muốn làm gì?
                 <textarea id="idea-input" rows="5" maxlength="300" placeholder="Ví dụ: Xe tự hành tránh vật cản cho bài thực hành Arduino."></textarea>
             </label>
@@ -55,6 +58,11 @@
                 </div>
                 <div id="suggest-rows"></div>
             </div>
+            <section id="outside-box" hidden aria-label="Vật tư cần tự tìm ngoài kho">
+                <h2>Cần tự tìm ngoài kho</h2>
+                <p>Kho phòng STEM không có hoặc đã hết các món này. Bạn tự chuẩn bị trước buổi học.</p>
+                <ul id="outside-list"></ul>
+            </section>
             <div><button type="button" class="btn-primary" id="suggest-use">Dùng gợi ý để tạo phiếu</button></div>
         </div>
     </div>

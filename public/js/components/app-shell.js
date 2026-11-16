@@ -54,10 +54,12 @@
                 { key: 'requests',   href: '/admin/requests',   label: 'Yêu cầu',            icon: 'check' },
                 { key: 'handoffs',   href: '/admin/handoffs',   label: 'Bàn giao & nhận trả', icon: 'box' },
                 { key: 'schedule',   href: '/admin/schedule',   label: 'Lịch phòng',         icon: 'calendar' },
+                { key: 'rooms',      href: '/admin/rooms',      label: 'Quản lý phòng',      icon: 'home' },
                 { key: 'inventory',  href: '/admin/inventory',  label: 'Kho thiết bị',       icon: 'box' },
                 { key: 'issues',     href: '/admin/issues',     label: 'Sự cố & bảo dưỡng',  icon: 'sliders' },
                 { key: 'accounts',   href: '/admin/accounts',   label: 'Tài khoản',          icon: 'info' },
                 { key: 'moderation', href: '/admin/moderation', label: 'Kiểm duyệt',         icon: 'chat' },
+                { key: 'forum-resources', href: '/admin/forum-resources', label: 'Tài liệu diễn đàn', icon: 'report' },
                 { key: 'reports',    href: '/admin/reports',    label: 'Báo cáo',            icon: 'report' }
             ],
             tip: { title: 'Vận hành phòng lab', text: 'Duyệt yêu cầu và ghi nhận bàn giao theo thực tế.' }
@@ -71,9 +73,10 @@
                 { key: 'equipment', href: '/teacher/equipment', label: 'Thiết bị', icon: 'box' },
                 { key: 'materials', href: '/teacher/materials', label: 'Tài liệu', icon: 'report' },
                 { key: 'reviews', href: '/teacher/reviews', label: 'Nhận xét buổi học', icon: 'check' },
-                { key: 'forum', href: '/teacher/forum', label: 'Diễn đàn', icon: 'chat' }
+                { key: 'forum', href: '/teacher/forum', label: 'Diễn đàn', icon: 'chat' },
+                { key: 'contact', href: '/teacher/contact', label: 'Liên hệ quản lý phòng', icon: 'user' }
             ],
-            tip: { title: 'Cần hỗ trợ?', text: 'Liên hệ giáo viên quản lý phòng STEM.' }
+            tip: { title: 'Cần hỗ trợ?', text: 'Liên hệ giáo viên quản lý phòng STEM.', href: '/teacher/contact' }
         },
         student: {
             groupLabel: 'HỌC SINH', roleText: 'Học sinh',
@@ -84,9 +87,10 @@
                 { key: 'borrows', href: '/student/borrows', label: 'Phiếu mượn', icon: 'report' },
                 { key: 'schedule', href: '/student/schedule', label: 'Lịch học', icon: 'calendar' },
                 { key: 'materials', href: '/student/materials', label: 'Tài liệu', icon: 'report' },
-                { key: 'forum', href: '/student/forum', label: 'Diễn đàn', icon: 'chat' }
+                { key: 'forum', href: '/student/forum', label: 'Diễn đàn', icon: 'chat' },
+                { key: 'contact', href: '/student/contact', label: 'Liên hệ quản lý phòng', icon: 'user' }
             ],
-            tip: { title: 'Cần hỗ trợ?', text: 'Liên hệ giáo viên quản lý khi cần hỗ trợ mượn trả.' }
+            tip: { title: 'Cần hỗ trợ?', text: 'Liên hệ giáo viên quản lý khi cần hỗ trợ mượn trả.', href: '/student/contact' }
         }
     };
 
@@ -122,10 +126,10 @@
 
             <div class="sidebar-spacer"></div>
 
-            <div class="sidebar-tip">
+            <${cfg.tip.href ? `a href="${cfg.tip.href}"` : 'div'} class="sidebar-tip"${cfg.tip.href ? ' style="display:block;text-decoration:none;color:inherit"' : ''}>
                 <div class="sidebar-tip-title">${cfg.tip.title}</div>
                 <div class="sidebar-tip-text">${cfg.tip.text}</div>
-            </div>
+            </${cfg.tip.href ? 'a' : 'div'}>
 
             <div class="profile-wrap">
                 <div class="profile-menu" id="profile-menu" role="menu" hidden>

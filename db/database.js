@@ -114,6 +114,8 @@ addCol('borrow_requests', 'admin_note', 'TEXT');         // ghi chú admin khi d
 addCol('borrow_requests', 'reject_reason', 'TEXT');      // lý do từ chối
 addCol('borrow_requests', 'handled_at', 'DATETIME');
 addCol('borrow_requests', 'handled_by', 'INTEGER');
+addCol('room_bookings', 'subject_group', 'TEXT');          // tổ / nhóm chuyên môn đặt phòng dạy nhóm (Ngữ văn, Ngoại ngữ…)
+addCol('room_bookings', 'attendees', 'INTEGER');           // số học sinh dự kiến tham gia
 addCol('room_bookings', 'attachment_name', 'TEXT');      // tên tài liệu đính kèm
 addCol('room_bookings', 'admin_note', 'TEXT');
 addCol('room_bookings', 'reject_reason', 'TEXT');
@@ -468,6 +470,7 @@ addCol('equipment_stock_in', 'note', 'TEXT');
 
 // --- 4. Phiếu mượn: tên ngắn của phiếu ("Xe tự hành") + người trả/nhận đã ký xác nhận ---
 addCol('borrow_requests', 'title', 'TEXT');
+addCol('borrow_requests', 'requested_return_date', 'DATE');   // ngày nhận lại người mượn đề nghị ban đầu (chỉ ghi khi admin chỉnh lại lúc bàn giao)
 addCol('borrow_requests', 'handover_signed', 'INTEGER DEFAULT 0');
 addCol('borrow_requests', 'return_signed', 'INTEGER DEFAULT 0');
 db.exec("CREATE INDEX IF NOT EXISTS idx_borrow_user ON borrow_requests(user_id, status)");
@@ -547,6 +550,31 @@ addCol('materials', 'visibility', "TEXT NOT NULL DEFAULT 'class' CHECK( visibili
 addCol('materials', 'class_name', 'TEXT');          // lớp được chia sẻ khi visibility = 'class'
 addCol('materials', 'updated_at', 'DATETIME');
 addCol('materials', 'size_bytes', 'INTEGER');
+addCol('materials', 'url', 'TEXT');                 // tài liệu dạng liên kết (format = 'Liên kết', content rỗng)
+// Giáo viên liên hệ quản lý phòng STEM (lưu lịch sử; quản lý nhận thêm thông báo)
+db.exec(`
+  CREATE TABLE IF NOT EXISTS contact_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    topic TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    message TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_contact_user ON contact_messages(user_id, id);
+`);
+// Thông báo "Liên hệ" cũ (tạo trước khi có popup) chưa có liên kết tới tin nhắn: gắn lại theo tiêu đề + thời điểm gửi
+db.exec(`
+  UPDATE notifications SET link = 'contact:' || (
+      SELECT c.id FROM contact_messages c
+      WHERE 'Giáo viên liên hệ: ' || c.subject = notifications.title
+        AND ABS(strftime('%s', c.created_at) - strftime('%s', notifications.created_at)) <= 120
+      ORDER BY c.id DESC LIMIT 1)
+  WHERE category = 'Liên hệ' AND link IS NULL AND EXISTS (
+      SELECT 1 FROM contact_messages c
+      WHERE 'Giáo viên liên hệ: ' || c.subject = notifications.title
+        AND ABS(strftime('%s', c.created_at) - strftime('%s', notifications.created_at)) <= 120);
+`);
 db.exec(`
   CREATE INDEX IF NOT EXISTS idx_materials_author ON materials(author_id, created_at);
   CREATE INDEX IF NOT EXISTS idx_materials_scope ON materials(visibility, class_name, created_at);
@@ -592,9 +620,94 @@ db.exec(`
 `);
 
 // --- Dữ liệu khởi tạo tối thiểu (có trong thiết kế) ---
-db.prepare("INSERT OR IGNORE INTO rooms (name) VALUES (?)").run('Phòng STEM 01');
+// Phòng mặc định chỉ tạo ở lần chạy đầu tiên (chưa từng có phòng nào). Admin xóa hết phòng rồi khởi động lại thì KHÔNG bị tạo lại.
+if (!db.prepare("SELECT 1 FROM sqlite_sequence WHERE name = 'rooms'").get() && db.prepare('SELECT COUNT(*) AS c FROM rooms').get().c === 0) {
+    db.prepare('INSERT INTO rooms (name) VALUES (?)').run('Phòng STEM 01');
+}
 const seedTopic = db.prepare("INSERT OR IGNORE INTO forum_topics (name, sort_order) VALUES (?, ?)");
 ['Lập trình & AI', 'Robot & tự động hóa', 'Thiết kế & in 3D'].forEach((n, i) => seedTopic.run(n, i + 1));
+
+// --- 13. Báo cáo: thêm các loại thống kê (stock_stats, movement, usage_frequency, room_usage, teacher_usage) + sổ gửi báo cáo cấp trên ---
+if (!db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='reports'").get().sql.includes("'teacher_usage'")) {
+    rebuildTable('reports', `
+        CREATE TABLE __T__ (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            type TEXT CHECK( type IN ('inventory', 'maintenance', 'stock_in', 'stock_stats', 'movement', 'usage_frequency', 'room_usage', 'teacher_usage') ) NOT NULL,
+            name TEXT NOT NULL,
+            period_from DATE NOT NULL,
+            period_to DATE NOT NULL,
+            scope TEXT DEFAULT 'all',
+            status TEXT CHECK( status IN ('draft', 'completed') ) DEFAULT 'draft',
+            comment TEXT,
+            proposal TEXT,
+            data TEXT,
+            created_by INTEGER,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME,
+            completed_at DATETIME,
+            FOREIGN KEY (created_by) REFERENCES users(id)
+        );`);
+    db.exec("CREATE INDEX IF NOT EXISTS idx_reports_status ON reports(status, created_at)");
+}
+db.exec(`
+  CREATE TABLE IF NOT EXISTS report_submissions (          -- mỗi lần gửi báo cáo lên cấp trên
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    report_id INTEGER NOT NULL,
+    recipient TEXT NOT NULL,                               -- đơn vị / người nhận (vd. Ban giám hiệu, Phòng GD&ĐT)
+    method TEXT CHECK( method IN ('file', 'email', 'paper') ) NOT NULL DEFAULT 'file',
+    note TEXT,
+    sent_by INTEGER,
+    sent_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (report_id) REFERENCES reports(id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_report_submissions ON report_submissions(report_id, sent_at);
+`);
+
+// --- 12. Diễn đàn: mục Tài liệu & liên kết do quản trị viên đăng (tệp hoặc đường dẫn), mọi người dùng đều xem được ---
+db.exec(`
+  CREATE TABLE IF NOT EXISTS forum_resources (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT CHECK( kind IN ('file', 'link') ) NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT,
+    topic TEXT,
+    url TEXT,                                  -- kind = link
+    filename TEXT,                             -- kind = file
+    file_data BLOB,
+    size_bytes INTEGER,
+    status TEXT CHECK( status IN ('visible', 'deleted') ) DEFAULT 'visible',
+    created_by INTEGER NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (created_by) REFERENCES users(id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_forum_resources ON forum_resources(status, created_at);
+`);
+
+// --- 11. Nhập kho hàng loạt (theo lô) + kế thừa số dư đầu năm học ---
+db.exec(`
+  CREATE TABLE IF NOT EXISTS stock_in_batches (            -- một lần nhập từ bảng tính (hiển thị LN-0003)
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    file_name TEXT,
+    total_rows INTEGER DEFAULT 0,
+    created_count INTEGER DEFAULT 0,                       -- thiết bị mới được tạo
+    restock_count INTEGER DEFAULT 0,                       -- thiết bị đã có, được cộng thêm số lượng
+    skipped_count INTEGER DEFAULT 0,                       -- dòng lỗi bị bỏ qua
+    created_by INTEGER,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE TABLE IF NOT EXISTS inventory_year_openings (     -- số dư đầu năm học kế thừa từ năm trước (không đụng vào số lượng thực của kho)
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    school_year TEXT NOT NULL,                             -- vd. 2026-2027
+    equipment_id INTEGER NOT NULL,
+    quantity INTEGER NOT NULL,                             -- tổng số lượng tại thời điểm kế thừa
+    created_by INTEGER,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (school_year, equipment_id),
+    FOREIGN KEY (equipment_id) REFERENCES equipment(id)
+  );
+`);
+addCol('equipment_stock_in', 'batch_id', 'INTEGER');
+db.exec("CREATE INDEX IF NOT EXISTS idx_stock_in_batch ON equipment_stock_in(batch_id)");
 
 const fkErrors = db.pragma('foreign_key_check');
 if (fkErrors.length) console.error('[db] Cảnh báo khóa ngoại sau migration:', fkErrors.slice(0, 5));

@@ -39,12 +39,14 @@
     const bookingDetail = b => Dialog.open({ title: b.lesson_name || 'Chi tiết sử dụng phòng', subtitle: `PD-${String(b.id).padStart(4, '0')} · ${labels[b.status]}`,
         fields: [{ type: 'info', rows: [
             { label: 'Phòng', value: b.room_name }, { label: 'Thời gian', value: `${fmtDate(b.usage_date)} · ${b.start_time} – ${b.end_time}` },
-            { label: 'Lớp', value: b.class_name || 'Không đăng kèm lịch học' }, { label: 'Mục đích', value: b.purpose },
+            { label: 'Lớp', value: b.class_name || 'Không đăng kèm lịch học' }, { label: 'Tổ / nhóm', value: b.subject_group || '—' }, { label: 'Số học sinh', value: b.attendees || '—' }, { label: 'Mục đích', value: b.purpose },
             { label: 'Phản hồi quản lý', value: b.reject_reason || b.admin_note || 'Chưa có phản hồi' }
         ] }], cancelLabel: 'Đóng' });
     const materialCard = m => `<article class="card teacher-material-card"><div class="teacher-inline teacher-file-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/></svg><span class="teacher-badge format">${esc(m.format)}</span></div><h3>${esc(m.title)}</h3>
         <small>${esc(m.author_name)} · Cập nhật ${fmtDate(m.created_at)}</small><p>${esc(m.description || m.lesson_name || 'Tài liệu học tập STEM')}</p>
-        <div class="teacher-actions"><a class="btn-secondary" href="/api/materials/${m.id}/download">Mở tài liệu</a></div>
+        <div class="teacher-actions">${m.url && /^https?:\/\//i.test(m.url)
+            ? `<a class="btn-secondary" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">Mở liên kết</a>`
+            : `<a class="btn-secondary" href="/api/materials/${m.id}/download">Tải xuống</a>`}</div>
         <button class="icon-btn teacher-save-material" type="button" data-save="${m.id}" aria-label="${m.saved ? 'Bỏ lưu tài liệu' : 'Lưu tài liệu'}" aria-pressed="${Boolean(m.saved)}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button></article>`;
 
     const sidebar = document.querySelector('.sidebar');

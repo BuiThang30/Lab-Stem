@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="/css/components.css">
     <link rel="stylesheet" href="/css/notification.css">
     <link rel="stylesheet" href="/css/requests.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
     <link rel="stylesheet" href="/css/schedule.css">
 </head>
 <body>
@@ -23,7 +24,10 @@
                     <h1>Lịch phòng STEM</h1>
                     <p>Theo dõi lịch đã xác nhận và thời gian phòng đang được sử dụng.</p>
                 </div>
-                <a class="btn-primary as-link" href="/admin/requests?type=room">Xem yêu cầu phòng</a>
+                <div class="sch-head-actions">
+                    <a class="btn-secondary as-link" href="/admin/requests?type=room">Xem yêu cầu phòng</a>
+                    <button type="button" class="btn-primary" id="btn-arrange">Sắp xếp phòng</button>
+                </div>
             </div>
             <div class="filter-row" id="sch-filters">
                 <button type="button" class="icon-btn sch-nav" id="wk-prev" aria-label="Tuần trước">
@@ -59,6 +63,7 @@
     </div>
 
     <script src="/js/components/app-shell.js"></script>
+    <script src="/js/components/dialog.js"></script>
     <script src="/js/request_utils.js"></script>
     <script src="/js/admin_schedule.js"></script>
 </body>

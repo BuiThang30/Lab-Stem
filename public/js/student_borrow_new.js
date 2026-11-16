@@ -133,6 +133,11 @@
         if (!profile.data.class_name) $('f-class').placeholder = 'Chưa có thông tin lớp';
         overdueCodes = borrows.data.filter(b => b.display_status === 'overdue').map(b => b.ticket_code);
 
+        const draft = window.BorrowCart.takeDraft();   // từ "Dùng gợi ý để tạo phiếu"
+        if (draft) {
+            if (!$('f-purpose').value) $('f-purpose').value = draft.purpose.slice(0, 200);
+            if (!$('f-note').value) $('f-note').value = draft.note.slice(0, 1000);
+        }
         const today = T.today();
         $('f-from').min = today; $('f-from').value = today;
         $('f-to').min = today;

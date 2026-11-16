@@ -26,6 +26,8 @@
             </div>
             <div class="rp-head-actions">
                 <a class="btn-secondary as-link" id="btn-back" href="/admin/reports">Quay lại danh sách</a>
+                <button type="button" class="btn-secondary" id="btn-xlsx" disabled>Xuất Excel</button>
+                <button type="button" class="btn-secondary" id="btn-send" hidden>Gửi cấp trên</button>
                 <button type="button" class="btn-primary" id="btn-pdf" disabled>Xuất PDF</button>
             </div>
         </header>
@@ -36,6 +38,11 @@
             <p class="rp-empty-text">Đang tải báo cáo…</p>
         </article>
 
+        <section class="card rp-sent" id="pv-sent" hidden>
+            <h2 class="rp-th">Lịch sử gửi cấp trên</h2>
+            <ul class="rp-sent-list" id="pv-sent-list"></ul>
+        </section>
+
         <button type="button" class="to-top" id="to-top" aria-label="Về đầu trang">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
         </button>
@@ -45,6 +52,7 @@
     <script src="/js/components/app-shell.js"></script>
     <script src="/js/components/dialog.js"></script>
     <script src="/js/request_utils.js"></script>
+    <script src="/js/vendor/xlsx.full.min.js"></script>
     <script src="/js/report_utils.js"></script>
     <script src="/js/admin_report_preview.js"></script>
 </body>

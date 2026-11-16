@@ -31,14 +31,22 @@
     });
     async function upload() {
         const bookings = (await T.request('/api/bookings/mine')).data.filter(b => b.is_class_schedule && b.status !== 'rejected');
-        Dialog.open({ title: 'Đăng tài liệu', subtitle: 'Chia sẻ bài giảng và tài liệu học tập.', fields: [
+        Dialog.open({ title: 'Đăng tài liệu', subtitle: 'Tải tệp lên hoặc chia sẻ liên kết bài giảng, học liệu.', fields: [
+            { type: 'radio', name: 'kind', label: 'Hình thức đăng', value: 'file', options: [{ value: 'file', label: 'Tải tệp lên' }, { value: 'link', label: 'Chia sẻ liên kết' }] },
             { name: 'title', label: 'Tên tài liệu', required: true, maxlength: 200 },
             { type: 'textarea', name: 'description', label: 'Mô tả', maxlength: 2000, rows: 3 },
             { type: 'select', name: 'booking_id', label: 'Gắn vào buổi học', options: [{ value: '', label: 'Không gắn buổi học' }, ...bookings.map(b => ({ value: b.id, label: `${fmtDate(b.usage_date)} · ${b.lesson_name} · ${b.class_name}` }))] },
-            { type: 'file', name: 'file', label: 'Tệp tài liệu', required: true,
+            { name: 'url', type: 'text', label: 'Liên kết (https://…)', required: true, placeholder: 'https://docs.google.com/…', maxlength: 2000, showIf: { name: 'kind', value: 'link' } },
+            { type: 'file', name: 'file', label: 'Tệp tài liệu', showIf: { name: 'kind', value: 'file' },
                 accept: ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
                 maxSize: 5 * 1024 * 1024, hint: 'PDF, Word, PowerPoint, Excel · Tối đa 5 MB' }
         ], submit: { label: 'Đăng tài liệu' }, onSubmit: async values => {
+            if (values.kind === 'link') {
+                const url = String(values.url || '').trim();
+                if (!/^https?:\/\/[^\s/]+\.[^\s/]+/i.test(url)) throw new Error('Nhập liên kết hợp lệ, bắt đầu bằng http:// hoặc https://.');
+                await T.request('/api/materials', 'POST', { title: values.title, description: values.description, booking_id: values.booking_id, url });
+                T.message('Đã đăng liên kết.'); refresh(); return;
+            }
             const file = values.file;
             if (!file) throw new Error('Vui lòng chọn tệp tài liệu.');
             const content = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result).split(',')[1]); reader.onerror = () => reject(new Error('Không đọc được tệp.')); reader.readAsDataURL(file); });

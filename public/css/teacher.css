@@ -26,6 +26,7 @@
 .teacher-page-header .teacher-filter-bar, .teacher-page-header > .teacher-tabs { border: 0; padding-bottom: 0; }
 .teacher-heading p { margin-top: var(--space-6); }
 .teacher-heading > div { flex: 1; min-width: 200px; }
+.teacher-heading > .teacher-actions { flex: 0 0 auto; min-width: 0; margin-left: auto; justify-content: flex-end; }
 .teacher-stack { display: flex; flex-direction: column; gap: var(--space-16); }
 .teacher-columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: var(--space-24); align-items: start; }
 .teacher-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-16); }
@@ -175,3 +176,24 @@
 /* Diễn đàn: nút người đăng tự xóa bài */
 .forum-delete { color: var(--status-error-text, #b42318); }
 .forum-delete:hover { background: var(--status-error-bg, #fef3f2); border-color: var(--status-error-border, #d92d20); }
+
+/* Liên hệ quản lý phòng */
+.teacher-manager { padding: var(--space-8) 0; border-top: 1px solid var(--border-subtle); }
+.teacher-manager:first-child { border-top: 0; }
+.teacher-contact-form { display: grid; gap: var(--space-16); align-content: start; }
+.teacher-section-title { font-size: 18px; margin: var(--space-32) 0 var(--space-16); }
+
+/* Hàng tiêu đề buổi (Buổi sáng · 5 tiết / Buổi chiều · 4 tiết) trong lịch tuần */
+.sched-session th { background: var(--surface-2, #eef2f7); color: var(--text-muted, #475569); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-align: left; padding: 6px 12px; text-transform: uppercase; }
+
+/* Form đăng ký phòng: thông tin tự điền + tiết đã có lịch */
+.booking-auto { display: grid; gap: 6px; padding: 12px 14px; background: var(--surface-2, #f4f7fb); box-shadow: none; }
+.booking-auto p { display: flex; justify-content: space-between; gap: 12px; margin: 0; }
+.booking-auto span { color: var(--text-muted, #475569); }
+.booking-more > summary { cursor: pointer; font-weight: 600; margin-bottom: 10px; }
+.booking-more[open] { display: grid; gap: 10px; }
+
+.teacher-topic-item { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--border-subtle); font: inherit; color: inherit; cursor: pointer; }
+.teacher-topic-item:last-child { border-bottom: 0; }
+.teacher-topic-item:hover h3, .teacher-topic-item[aria-pressed="true"] h3 { color: var(--brand-primary, #4f46e5); }
+.teacher-topic-item:focus-visible { outline: 2px solid var(--brand-primary, #4f46e5); outline-offset: 2px; }

@@ -83,11 +83,34 @@
         return i.outstanding > 0 ? `${base} · Còn ${i.outstanding}` : `${base} · Đã nhận đủ`;
     };
 
+    const localToday = () => {
+        const t = new Date();
+        return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
+    };
+
+    /* Ngày nhận lại: chờ bàn giao → ô chọn ngày (mặc định theo ngày người mượn đề nghị, admin được chỉnh);
+       đang mượn → ngày đã hẹn, báo quá hạn nếu có; đã trả → ngày hẹn + ngày thực nhận lại */
+    const returnDateRows = (d) => {
+        const planned = fmtDate(d.expected_return_date);
+        const asked = d.requested_return_date && d.requested_return_date !== d.expected_return_date
+            ? row('Người mượn đề nghị', fmtDate(d.requested_return_date)) : '';
+        if (d.stage === 'waiting') {
+            return `<label class="field"><span>Ngày nhận lại</span>
+                    <input type="date" id="f-return-date" value="${esc(d.expected_return_date)}" min="${localToday()}"></label>
+                    <p class="ho-hint">Người mượn đề nghị trả ngày ${esc(planned)}. Có thể chỉnh lại nếu hai bên hẹn ngày khác.</p>`;
+        }
+        if (d.stage === 'active') {
+            return row('Ngày nhận lại', planned + (d.late_days > 0 ? ` · quá hạn ${d.late_days} ngày` : '')) + asked;
+        }
+        const actual = d.returned_at ? fmtDateTime(d.returned_at).split(' · ')[0] : '—';
+        return row('Ngày nhận lại (hẹn)', planned) + asked + row('Ngày nhận lại thực tế', actual);
+    };
+
     const left = (d) => {
         const rows = d.type === 'room'
             ? row('Người mượn', whoText(d)) + row('Mục đích', d.purpose || '—')
               + row('Thời gian', `${fmtDate(d.usage_date)} · ${hm(d.start_time)} – ${hm(d.end_time)}`) + row('Phòng', d.room_name)
-            : row('Người mượn', whoText(d)) + row('Mục đích', d.purpose || '—') + row('Hạn trả', fmtDate(d.expected_return_date));
+            : row('Người mượn', whoText(d)) + row('Mục đích', d.purpose || '—') + returnDateRows(d);
         const log = (d.handed_at ? row('Bàn giao lúc', fmtDateTime(d.handed_at)) : '')
                   + (d.returned_at ? row('Nhận trả lúc', fmtDateTime(d.returned_at)) : '');
 
@@ -312,6 +335,14 @@
             body.condition = $('f-cond').value;
         }
         if (d.type === 'equipment') {
+            if (waiting) {
+                const dateEl = $('f-return-date');
+                if (dateEl) {
+                    if (!dateEl.value) return setError('Chọn ngày nhận lại.', dateEl);
+                    if (dateEl.min && dateEl.value < dateEl.min) return setError('Ngày nhận lại không được trước ngày bàn giao.', dateEl);
+                    body.return_date = dateEl.value;
+                }
+            }
             const r = readItems(d);
             if (r.error) return setError(r.error, r.input);
             body.items = r.items;

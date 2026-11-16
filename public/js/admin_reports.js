@@ -7,7 +7,7 @@
     const { esc, fmtDate, fmtRange, api, ICON_CHECK } = window.ReqUtil;
     const $ = (id) => document.getElementById(id);
 
-    const TYPE = { inventory: 'Kiểm kê', maintenance: 'Bảo dưỡng', stock_in: 'Nhập kho' };
+    const TYPE = window.ReportUtil ? window.ReportUtil.TYPE : { inventory: 'Kiểm kê', maintenance: 'Bảo dưỡng', stock_in: 'Nhập kho' };
     const pad = (n) => String(n).padStart(2, '0');
     const pad2 = (n) => String(Math.max(0, Number(n) || 0)).padStart(2, '0');
 
@@ -43,7 +43,7 @@
             </div>
             <div class="req-cell rp-cell-text">${esc(TYPE[r.type] || r.type)}</div>
             <div class="req-cell rp-cell-text">${esc(fmtRange(r.period_from, r.period_to))}</div>
-            <div class="req-cell">${draft ? '<span class="badge-warning">Bản nháp</span>' : '<span class="badge-success">Đã hoàn tất</span>'}</div>
+            <div class="req-cell">${draft ? '<span class="badge-warning">Bản nháp</span>' : '<span class="badge-success">Đã hoàn tất</span>'}${r.sent_count ? ` <span class="badge-neutral" title="Gửi lần gần nhất ngày ${esc(r.sent_on || '')}">Đã gửi cấp trên</span>` : ''}</div>
             <div class="req-cell">
                 ${draft
                     ? `<a class="btn-secondary as-link rp-action" href="/admin/report-new?id=${r.id}">Tiếp tục</a>`

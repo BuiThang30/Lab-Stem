@@ -29,9 +29,12 @@
 
     const who = (r) => r.role === 'student' ? (r.class_name || 'Học sinh') : r.role === 'teacher' ? 'Giáo viên' : 'Quản trị viên';
     const EVENT = { pending: 'Đã duyệt', borrowing: 'Đã nhận', history: 'Đã trả' };
-    const dueText = (r) => r.type === 'room'
-        ? `${fmtDate(r.due_date).slice(0, 5)} · ${r.due_time}`
-        : fmtDate(r.due_date);
+    const dueText = (r) => {
+        if (r.type === 'room') return `${fmtDate(r.due_date).slice(0, 5)} · ${r.due_time}`;
+        // Lịch sử: hiện ngày thực nhận lại; còn lại: ngày hẹn nhận lại (kèm số ngày quá hạn nếu có)
+        if (state.tab === 'history' && r.returned_on) return `${fmtDate(r.returned_on)} (thực nhận)`;
+        return fmtDate(r.due_date) + (r.late_days > 0 ? ` · quá ${r.late_days} ngày` : '');
+    };
 
     const action = (r, first) => {
         const href = `/admin/handoff-detail?type=${r.type}&id=${r.id}`;

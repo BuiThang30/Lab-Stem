@@ -18,10 +18,19 @@
         $('forum-list').innerHTML = posts.map(postHTML).join('') || T.empty('Chưa có bài viết phù hợp. Hãy chia sẻ câu hỏi hoặc kinh nghiệm của bạn.');
         $('forum-count').textContent = `${result.total} bài viết · Mới nhất trước`;
         $('forum-more').hidden = posts.length >= result.total;
-        $('forum-topics').innerHTML = result.topics.map(t => `<div class="teacher-list-item"><h3>${esc(t.topic)}</h3><small>${t.count} bài viết</small></div>`).join('') || T.empty('Chưa có chủ đề.');
+        $('forum-topics').innerHTML = result.topics.map(t => `<button type="button" class="teacher-list-item teacher-topic-item" data-pick-topic="${esc(t.topic)}" aria-pressed="${String(topic === t.topic)}"><h3>${esc(t.topic)}</h3><small>${t.count} bài viết</small></button>`).join('') || T.empty('Chưa có chủ đề.');
     }
     const refresh = () => { page = 1; T.load(() => load()); };
     document.querySelectorAll('#shell-content [data-filter]').forEach(b => b.addEventListener('click', () => { filter = b.dataset.filter; topic = b.dataset.topic; document.querySelectorAll('#shell-content [data-filter]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); refresh(); }));
+    $('forum-topics').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-pick-topic]');
+        if (!b) return;
+        const picked = b.dataset.pickTopic;
+        topic = topic === picked ? '' : picked; filter = 'all';
+        document.querySelectorAll('#shell-content .teacher-chip[data-filter]').forEach(x => x.setAttribute('aria-pressed', String(topic ? x.dataset.topic === topic : (x.dataset.filter === 'all' && !x.dataset.topic))));
+        refresh();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
     $('forum-search').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(refresh, 250); });
     $('forum-more').addEventListener('click', async () => { $('forum-more').disabled = true; page++; try { await load(true); } catch (e) { page--; T.message(e.message, true); } finally { $('forum-more').disabled = false; } });
     // Popup viết bài dùng chung (Dialogs.writePost, nạp từ /js/components/dialogs.js); trang chưa nạp thì dùng hộp thoại cơ bản
@@ -86,5 +95,23 @@
             card.querySelector('textarea').focus();
         } catch (error) { errorBox.textContent = error.message; errorBox.hidden = false; button.disabled = false; }
     });
+    /* Tài liệu & liên kết do quản trị viên đăng: tệp thì tải về, liên kết thì mở tab mới */
+    const fmtSize = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+    function resourceHTML(r) {
+        const open = r.kind === 'link'
+            ? `<a class="btn-secondary" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Mở liên kết</a>`
+            : `<a class="btn-secondary" href="/api/forum/resources/${Number(r.id)}/file" download>Tải về${r.size ? ' · ' + fmtSize(r.size) : ''}</a>`;
+        return `<div class="teacher-list-item"><h3>${esc(r.title)}</h3>${r.description ? `<p>${esc(r.description)}</p>` : ''}
+            <small>${r.kind === 'link' ? 'Liên kết' : esc(r.filename || 'Tệp')}${r.topic ? ' · ' + esc(r.topic) : ''}</small><div>${open}</div></div>`;
+    }
+    async function loadResources() {
+        const box = $('forum-resources');
+        if (!box) return;
+        try {
+            const result = await T.request('/api/forum/resources');
+            box.innerHTML = result.data.map(resourceHTML).join('') || T.empty('Chưa có tài liệu nào.');
+        } catch (e) { box.innerHTML = T.empty('Không tải được danh sách tài liệu.'); }
+    }
     T.load(() => load());
+    loadResources();
 })();

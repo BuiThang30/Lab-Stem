@@ -4,6 +4,7 @@ const db = require('../db/database');
 const { checkRole } = require('../middlewares/auth');
 const { notifyAdmins, formatCode, safe } = require('../db/notify');
 const { parseAttachment } = require('../db/attachment');
+const { suggestEquipment, AiUnavailable } = require('../services/gemini');
 
 router.use(checkRole('student'));
 
@@ -44,7 +45,7 @@ router.get('/dashboard', (req, res) => {
         `).all(me.id).map(b => ({ ...b, items: itemsOf.all(b.id) }));
 
         const materials = db.prepare(`
-            SELECT m.id, m.title, m.description, m.format, m.created_at, u.full_name AS author_name,
+            SELECT m.id, m.title, m.description, m.format, m.url, m.created_at, u.full_name AS author_name,
                    rb.lesson_name, rb.class_name
             FROM materials m
             JOIN users u ON u.id = m.author_id
@@ -91,7 +92,7 @@ router.get('/schedule', (req, res) => {
         `).all(cls, start, end) : [];
 
         const materials = cls ? db.prepare(`
-            SELECT m.id, m.title, m.description, m.format, m.created_at, u.full_name AS author_name, rb.lesson_name, rb.class_name
+            SELECT m.id, m.title, m.description, m.format, m.url, m.created_at, u.full_name AS author_name, rb.lesson_name, rb.class_name
             FROM materials m
             JOIN users u ON u.id = m.author_id
             JOIN room_bookings rb ON rb.id = m.booking_id
@@ -116,6 +117,45 @@ router.get('/equipment', (req, res) => {
     const items = db.prepare(`SELECT id, code, name, category, description, specs, image,
         available_quantity, total_quantity, status FROM equipment ORDER BY name`).all();
     res.json({ success: true, data: items });
+});
+
+/* POST /api/student/equipment/suggest { idea, booking_id? } — "Báo lớp đến học phòng STEM" + AI gợi ý.
+ * booking_id (tuỳ chọn) = buổi học sắp tới của CHÍNH LỚP MÌNH; tên bài/mục đích buổi học được đưa vào prompt.
+ * Trả về: items (thiết bị trong kho có thể mượn), outside (vật tư học sinh tự tìm ngoài), summary, session. */
+const suggestBusy = new Map();   // user_id → thời điểm gọi gần nhất (chống bấm liên tục, tốn quota AI)
+router.post('/equipment/suggest', async (req, res) => {
+    const idea = String((req.body && req.body.idea) || '').replace(/\s+/g, ' ').trim();
+    if (idea.length < 3 || idea.length > 300) return fail(res, 400, 'Hãy mô tả ý tưởng trong 3–300 ký tự.');
+    const uid = req.session.user.id, last = suggestBusy.get(uid) || 0;
+    if (Date.now() - last < 5000) return fail(res, 429, 'Bạn thao tác quá nhanh. Hãy đợi vài giây rồi thử lại.');
+    let session = null;
+    const bid = req.body && req.body.booking_id;
+    if (bid != null && bid !== '') {
+        const id = Number(bid);
+        const me = db.prepare('SELECT class_name FROM users WHERE id = ?').get(uid);
+        const cls = (me && me.class_name) || '';
+        if (Number.isInteger(id) && id > 0 && cls) {
+            session = db.prepare(`SELECT rb.id, rb.usage_date, substr(rb.start_time, 1, 5) AS start, rb.lesson_name, rb.purpose, rb.class_name
+                FROM room_bookings rb WHERE rb.id = ? AND rb.is_class_schedule = 1 AND rb.status = 'approved' AND ${SAME_CLASS}
+                  AND rb.usage_date || ' ' || rb.end_time > ${NOW}`).get(id, cls) || null;
+        }
+        if (!session) return fail(res, 404, 'Không tìm thấy buổi học sắp tới của lớp bạn.');
+    }
+    const lesson = session ? `Lớp ${session.class_name} học phòng STEM ngày ${session.usage_date} ${session.start}. Bài: ${session.lesson_name || '—'}. Nội dung: ${session.purpose || '—'}` : '';
+    try {
+        suggestBusy.set(uid, Date.now());
+        const inventory = db.prepare(`SELECT id, code, name, category, description, specs, available_quantity AS available
+            FROM equipment WHERE status NOT IN (${BLOCKED.map(() => '?').join(',')}) ORDER BY name`).all(...BLOCKED);
+        const out = await suggestEquipment(idea, inventory, lesson);
+        const byId = new Map(db.prepare('SELECT id, code, name, status, available_quantity FROM equipment').all().map(e => [e.id, e]));
+        const items = out.items.map(i => ({ ...byId.get(i.id), role: i.role, qty: i.qty }));
+        res.json({ success: true, summary: out.summary, items, outside: out.outside,
+            session: session && { id: session.id, lesson_name: session.lesson_name, usage_date: session.usage_date } });
+    } catch (error) {
+        if (error instanceof AiUnavailable) return fail(res, 503, 'Trợ lý AI chưa sẵn sàng lúc này. Bạn có thể tìm thiết bị thủ công trong danh sách kho.');
+        console.error('[student/equipment/suggest]', error.message);
+        fail(res, 500, 'Lỗi Server');
+    }
 });
 
 const BORROW_COLS = `br.id, br.ticket_code, br.status, br.purpose, br.note, br.borrow_date, br.expected_return_date,
@@ -257,7 +297,7 @@ router.get('/schedule/:id', (req, res) => {
         `).get(id, cls) : null;
         if (!ev) return fail(res, 404, 'Không tìm thấy buổi học của lớp bạn.');
         const materials = db.prepare(`
-            SELECT m.id, m.title, m.description, m.format, m.created_at, u.full_name AS author_name
+            SELECT m.id, m.title, m.description, m.format, m.url, m.created_at, u.full_name AS author_name
             FROM materials m JOIN users u ON u.id = m.author_id
             WHERE m.booking_id = ? ORDER BY m.id DESC`).all(id);
         res.json({ success: true, data: { ...ev, materials } });
@@ -312,6 +352,39 @@ router.post('/borrows', (req, res) => {
     } catch (error) {
         fail(res, 409, error.message);
     }
+});
+
+/* ---------- Liên hệ / gửi hỗ trợ tới quản lý phòng STEM ---------- */
+const CONTACT_TOPICS = { borrow: 'Mượn / trả thiết bị', room: 'Phòng & lịch học', material: 'Tài liệu', incident: 'Sự cố', other: 'Khác' };
+const clean = (v, max) => { const t = typeof v === 'string' ? v.trim() : ''; return t && t.length <= max ? t : ''; };
+
+/* GET /api/student/contact — người quản lý phòng + 20 tin nhắn gần nhất của học sinh */
+router.get('/contact', (req, res) => {
+    try {
+        const managers = db.prepare("SELECT id, full_name, email, phone FROM users WHERE role = 'admin' ORDER BY id").all();
+        const history = db.prepare('SELECT id, topic, subject, message, created_at FROM contact_messages WHERE user_id = ? ORDER BY id DESC LIMIT 20')
+            .all(req.session.user.id).map(m => ({ ...m, topic_label: CONTACT_TOPICS[m.topic] || m.topic }));
+        res.json({ success: true, managers, topics: CONTACT_TOPICS, history });
+    } catch (e) { res.status(500).json({ success: false, message: 'Lỗi Server' }); }
+});
+
+/* POST /api/student/contact — { topic, subject, message } → lưu lịch sử + thông báo tới mọi quản lý */
+router.post('/contact', (req, res) => {
+    try {
+        const { topic, subject, message } = req.body || {};
+        const bad = (m) => res.status(400).json({ success: false, message: m });
+        if (!Object.hasOwn(CONTACT_TOPICS, topic)) return bad('Chọn chủ đề liên hệ.');
+        if (!clean(subject, 150)) return bad('Nhập tiêu đề (tối đa 150 ký tự).');
+        if (!clean(message, 2000)) return bad('Nhập nội dung (tối đa 2.000 ký tự).');
+        const me = db.prepare('SELECT full_name, class_name, phone, email FROM users WHERE id = ?').get(req.session.user.id);
+        const row = db.prepare('INSERT INTO contact_messages (user_id, topic, subject, message) VALUES (?, ?, ?, ?)')
+            .run(req.session.user.id, topic, subject.trim(), message.trim());
+        const reach = [me.class_name && 'Lớp ' + me.class_name, me.phone, me.email].filter(Boolean).join(' · ');
+        safe(() => notifyAdmins({ title: `Học sinh liên hệ: ${subject.trim()}`,
+            content: `${me.full_name}${reach ? ' (' + reach + ')' : ''} · ${CONTACT_TOPICS[topic]} — ${message.trim().slice(0, 300)}`,
+            category: 'Liên hệ', link: `contact:${row.lastInsertRowid}` }));
+        res.status(201).json({ success: true, id: row.lastInsertRowid });
+    } catch (e) { res.status(500).json({ success: false, message: 'Lỗi Server' }); }
 });
 
 module.exports = router;

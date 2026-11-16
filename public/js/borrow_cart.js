@@ -22,8 +22,21 @@
     }
 
     function clear() {
-        try { sessionStorage.removeItem(KEY); } catch (e) { /* bỏ qua */ }
+        try { sessionStorage.removeItem(KEY); sessionStorage.removeItem('stem.borrowDraft'); } catch (e) { /* bỏ qua */ }
     }
 
-    window.BorrowCart = { load, save, clear, URL: '/student/borrow-new' };
+    /* Bản nháp mục đích + ghi chú (từ gợi ý AI) chuyển sang form tạo phiếu; đọc xong là xóa. */
+    const DRAFT = 'stem.borrowDraft';
+    function setDraft(d) {
+        try { sessionStorage.setItem(DRAFT, JSON.stringify({ purpose: String(d.purpose || ''), note: String(d.note || '') })); } catch (e) { /* bỏ qua */ }
+    }
+    function takeDraft() {
+        try {
+            const d = JSON.parse(sessionStorage.getItem(DRAFT) || 'null');
+            sessionStorage.removeItem(DRAFT);
+            return d && typeof d === 'object' ? { purpose: String(d.purpose || ''), note: String(d.note || '') } : null;
+        } catch (e) { return null; }
+    }
+
+    window.BorrowCart = { load, save, clear, setDraft, takeDraft, URL: '/student/borrow-new' };
 })();

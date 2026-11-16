@@ -17,6 +17,12 @@
 
     const clean = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
 
+    // Lớp của trường: 10A1–10A14, 11A1–11A14, 12A1–12A14 ("10a1", "10 A01" → "10A1"); không hợp lệ → ''
+    function normalizeClass(raw) {
+        const m = /^(10|11|12)A0?(\d{1,2})$/.exec(String(raw == null ? '' : raw).toUpperCase().replace(/[\s._\-\/]/g, ''));
+        return m && Number(m[2]) >= 1 && Number(m[2]) <= 14 ? `${m[1]}A${Number(m[2])}` : '';
+    }
+
     // 0 → A, 25 → Z, 26 → AA
     function colLetter(i) {
         let n = i + 1, s = '';
@@ -101,11 +107,13 @@
             const full_name = get(cells, 'name');
             const roleRaw = get(cells, 'role');
             const role = parseRole(roleRaw);
-            const class_name = get(cells, 'class').toUpperCase();
+            const class_raw = get(cells, 'class');
+            const class_name = normalizeClass(class_raw) || class_raw.toUpperCase();
+            const class_bad = !!class_raw && !normalizeClass(class_raw);
             const email = get(cells, 'email');
             const usernameRaw = get(cells, 'username');
             const username = (usernameRaw || code).toLowerCase().replace(/\s+/g, '');
-            return { row, code, full_name, role, role_raw: roleRaw, class_name, email, username, username_given: !!usernameRaw, status: 'ok', issues: [] };
+            return { row, code, full_name, role, role_raw: roleRaw, class_name, class_bad, email, username, username_given: !!usernameRaw, status: 'ok', issues: [] };
         });
 
         // Trùng ngay trong tệp: giữ dòng đầu, báo lỗi các dòng sau
@@ -121,6 +129,8 @@
                 err(r.role_raw ? 'Vai trò không hợp lệ' : 'Thiếu vai trò', 'Chỉ nhận Học sinh / Giáo viên');
             } else if (r.role === 'student' && !r.class_name) {
                 err('Thiếu lớp của học sinh', 'Điền lớp trong tệp nguồn');
+            } else if (r.role === 'student' && r.class_bad) {
+                err(`Lớp không hợp lệ: ${r.class_name}`, 'Chỉ có lớp 10A1–10A14, 11A1–11A14, 12A1–12A14');
             }
             if (r.email && !EMAIL_RE.test(r.email)) err(`Email không hợp lệ: ${r.email}`, 'Sửa hoặc để trống');
             if (r.username && !USER_RE.test(r.username)) {
@@ -174,7 +184,7 @@
         return '\ufeff' + [header, ...lines].map((l) => l.map(csvCell).join(',')).join('\r\n');
     }
 
-    const api = { slug, clean, colLetter, FIELDS, detectColumns, columnOptions, parseRole, dataRows, validate, csvSafe, toCsv };
+    const api = { normalizeClass, slug, clean, colLetter, FIELDS, detectColumns, columnOptions, parseRole, dataRows, validate, csvSafe, toCsv };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.AccountsImportCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

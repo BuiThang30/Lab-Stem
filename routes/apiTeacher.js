@@ -23,7 +23,7 @@ router.get('/dashboard', (req, res) => {
         JOIN rooms r ON r.id = rb.room_id WHERE teacher_id = ? AND rb.status IN ('pending', 'approved', 'finished')
         ORDER BY usage_date, start_time`).all(id);
     const reviews = db.prepare(REVIEW_BASE + " AND COALESCE(lr.status, 'draft') != 'completed' ORDER BY rb.usage_date DESC").all(id);
-    const materials = db.prepare(`SELECT m.id, m.title, m.description, m.format, m.created_at, u.full_name AS author_name,
+    const materials = db.prepare(`SELECT m.id, m.title, m.description, m.format, m.url, m.created_at, u.full_name AS author_name,
         EXISTS(SELECT 1 FROM material_saves s WHERE s.material_id = m.id AND s.user_id = ?) AS saved
         FROM materials m JOIN users u ON u.id = m.author_id ORDER BY m.id DESC LIMIT 3`).all(id);
     res.json({ success: true, today: today(), bookings, reviews, materials });
@@ -105,6 +105,32 @@ router.put('/reviews/:id', (req, res) => {
     if (status === 'completed' && incident.trim()) safe(() => notifyAdmins({ title: 'Giáo viên báo sự cố buổi học',
         content: `${booking.room_name} · ${booking.lesson_name}`, category: 'Sự cố', link: '/admin/issues' }));
     res.json({ success: true });
+});
+
+/* ---------- Liên hệ quản lý phòng STEM ---------- */
+const TOPICS = { room: 'Đặt / sử dụng phòng', equipment: 'Thiết bị & mượn trả', material: 'Tài liệu', incident: 'Sự cố', other: 'Khác' };
+
+/* GET /api/teacher/contact — thông tin người quản lý phòng + 20 tin nhắn gần nhất của giáo viên */
+router.get('/contact', (req, res) => {
+    const managers = db.prepare("SELECT id, full_name, email, phone FROM users WHERE role = 'admin' ORDER BY id").all();
+    const history = db.prepare('SELECT id, topic, subject, message, created_at FROM contact_messages WHERE user_id = ? ORDER BY id DESC LIMIT 20')
+        .all(req.session.user.id).map(m => ({ ...m, topic_label: TOPICS[m.topic] || m.topic }));
+    res.json({ success: true, managers, topics: TOPICS, history });
+});
+
+/* POST /api/teacher/contact — { topic, subject, message } → lưu lịch sử + thông báo tới mọi quản lý */
+router.post('/contact', (req, res) => {
+    const { topic, subject, message } = req.body;
+    if (!Object.hasOwn(TOPICS, topic)) return fail(res, 400, 'Chọn chủ đề liên hệ.');
+    if (!text(subject, 150)) return fail(res, 400, 'Nhập tiêu đề (tối đa 150 ký tự).');
+    if (!text(message, 2000)) return fail(res, 400, 'Nhập nội dung (tối đa 2.000 ký tự).');
+    const me = db.prepare('SELECT full_name, phone, email FROM users WHERE id = ?').get(req.session.user.id);
+    const row = db.prepare('INSERT INTO contact_messages (user_id, topic, subject, message) VALUES (?, ?, ?, ?)')
+        .run(req.session.user.id, topic, subject.trim(), message.trim());
+    const reach = [me.phone, me.email].filter(Boolean).join(' · ');
+    safe(() => notifyAdmins({ title: `Giáo viên liên hệ: ${subject.trim()}`,
+        content: `${me.full_name}${reach ? ' (' + reach + ')' : ''} · ${TOPICS[topic]} — ${message.trim().slice(0, 300)}`, category: 'Liên hệ', link: `contact:${row.lastInsertRowid}` }));
+    res.status(201).json({ success: true, id: row.lastInsertRowid });
 });
 
 module.exports = router;

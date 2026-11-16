@@ -1,8 +1,3 @@
-/* Dữ liệu mẫu theo thiết kế Figma "STEM Lab" để test chức năng.
- *   node db/seed.js            nạp dữ liệu (từ chối nếu DB đã có dữ liệu thật)
- *   node db/seed.js --reset    XÓA dữ liệu nghiệp vụ cũ rồi nạp lại
- *   node db/seed.js --shift    như trên, nhưng dời mọi ngày để "25/10/2026" (thời điểm trong Figma) = hôm nay
- * Mật khẩu mọi tài khoản mẫu: 123456 (riêng admin giữ nguyên admin123). */
 const bcrypt = require('bcrypt');
 const db = require('./database');
 

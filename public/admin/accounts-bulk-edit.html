@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cập nhật tài khoản hàng loạt - Quản trị viên</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/accounts.css">
+    <link rel="stylesheet" href="/css/requests.css">
+    <link rel="stylesheet" href="/css/handoffs.css">
+    <link rel="stylesheet" href="/css/inventory.css">
+</head>
+<body>
+    <div id="app-shell" data-role="admin" data-active="accounts" data-title="Cập nhật tài khoản hàng loạt">
+
+        <header class="page-head">
+            <div class="page-head-row">
+                <div class="page-head-title">
+                    <h1>Cập nhật tài khoản hàng loạt</h1>
+                    <p>Tải danh sách tài khoản về, sửa trong Excel rồi nạp lại, hệ thống tự cập nhật.</p>
+                </div>
+                <a class="btn-secondary as-link" href="/admin/accounts">Về quản lý tài khoản</a>
+            </div>
+        </header>
+
+        <section class="card inv-form" id="step-pick">
+            <h2 class="imp-title">1. Tải danh sách tài khoản về máy</h2>
+            <div class="imp-head">
+                <div class="imp-actions">
+                    <label class="field"><span>Vai trò</span>
+                        <select id="x-role"><option value="">Tất cả</option><option value="student">Học sinh</option><option value="teacher">Giáo viên</option></select></label>
+                    <label class="field"><span>Lớp</span>
+                        <select id="x-class"><option value="">Tất cả các lớp</option></select></label>
+                </div>
+                <button type="button" class="btn-primary" id="btn-export">Tải danh sách (.xlsx)</button>
+            </div>
+            <div class="form-error" id="export-error" role="alert" hidden></div>
+
+            <h2 class="imp-title">2. Sửa trong Excel rồi chọn lại tệp</h2>
+            <div class="dropzone" id="dz" tabindex="0" role="button" aria-label="Chọn tệp Excel đã sửa">
+                <span class="dz-title" id="dz-title">Chọn tệp Excel/CSV đã sửa hoặc kéo thả vào đây</span>
+                <span class="dz-sub">.xlsx, .csv · Tối đa 5 MB · Tối đa 3.000 dòng</span>
+                <input type="file" id="f-file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+            </div>
+            <div class="form-error" id="pick-error" role="alert" hidden></div>
+            <div class="imp-help">
+                <p><strong>Sửa được:</strong> Họ và tên, Lớp (học sinh), Email, Tên đăng nhập, Trạng thái (Hoạt động / Ngừng hoạt động).</p>
+                <p><strong>Đừng sửa:</strong> cột Mã HS/GV, vì hệ thống dùng mã này để tìm đúng tài khoản. Không đổi được Vai trò, không thêm tài khoản mới (dùng “Nhập từ bảng tính”) và không đụng tới mật khẩu.</p>
+                <p><strong>Lớp hợp lệ:</strong> 10A1–10A14, 11A1–11A14, 12A1–12A14.</p>
+                <p class="small">Có bước xem trước từng thay đổi, chỉ khi bạn bấm xác nhận hệ thống mới cập nhật. Dòng lỗi được bỏ qua.</p>
+            </div>
+        </section>
+
+        <section id="step-preview" hidden>
+            <div class="inv-stats imp-stats" id="imp-stats"></div>
+            <div class="card imp-table-card">
+                <div class="imp-scroll">
+                    <table class="imp-table">
+                        <thead><tr><th>Dòng</th><th>Mã HS/GV</th><th>Họ và tên</th><th>Kết quả</th><th>Thay đổi</th></tr></thead>
+                        <tbody id="imp-body"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="form-error" id="commit-error" role="alert" hidden></div>
+            <div class="imp-bar">
+                <button type="button" class="btn-secondary" id="btn-back">Chọn tệp khác</button>
+                <button type="button" class="btn-primary" id="btn-commit">Cập nhật</button>
+            </div>
+        </section>
+
+        <section class="card inv-form" id="step-done" hidden>
+            <h2 class="imp-title">Đã cập nhật tài khoản</h2>
+            <div class="imp-help" id="done-text"></div>
+            <div class="imp-bar">
+                <a class="btn-secondary as-link" href="/admin/accounts-bulk-edit">Cập nhật tiếp</a>
+                <a class="btn-primary as-link" href="/admin/accounts">Xem danh sách tài khoản</a>
+            </div>
+        </section>
+
+    </div>
+
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/vendor/xlsx.full.min.js"></script>
+    <script src="/js/admin_accounts_bulk_edit.js"></script>
+</body>
+</html>

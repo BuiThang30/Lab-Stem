@@ -13,6 +13,9 @@ router.post('/login', (req, res) => {
         const user = db.prepare("SELECT * FROM users WHERE username = ?").get(username);
 
         if (user && bcrypt.compareSync(password, user.password)) {
+            if (user.status === 'locked' || user.status === 'inactive') {
+                return res.status(403).json({ success: false, message: 'Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.' });
+            }
             return req.session.regenerate(error => {
                 if (error) return res.status(500).json({ success: false, message: 'Không thể tạo phiên đăng nhập.' });
                 req.session.user = { id: user.id, username: user.username, role: user.role, full_name: user.full_name };

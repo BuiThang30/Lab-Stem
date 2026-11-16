@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db/database');
-const { isAuthenticated } = require('../middlewares/auth');
+const { isAuthenticated, checkRole } = require('../middlewares/auth');
 const { notifyAdmins, safe } = require('../db/notify');
 const { parseAttachment, sendAttachment } = require('../db/attachment');
 
@@ -9,6 +9,69 @@ router.use(isAuthenticated);
 const fail = (res, status, message) => res.status(status).json({ success: false, message });
 const validText = (v, max) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
 const visible = id => db.prepare("SELECT id FROM forum_posts WHERE id = ? AND status = 'visible'").get(id);
+
+/* =================== TÀI LIỆU & LIÊN KẾT (admin đăng, mọi người dùng xem) ===================
+   Đặt trước các route '/:id'. */
+const RES_COLS = `r.id, r.kind, r.title, r.description, r.topic, r.url, r.filename, r.size_bytes, r.created_at, u.full_name AS author_name`;
+const toResource = (r) => ({ ...r, size: r.size_bytes || 0, size_bytes: undefined });
+
+router.get('/resources', (req, res) => {
+    const q = String(req.query.q || '').toLowerCase().trim();
+    const kind = ['file', 'link'].includes(req.query.kind) ? req.query.kind : '';
+    const rows = db.prepare(`SELECT ${RES_COLS} FROM forum_resources r JOIN users u ON u.id = r.created_by
+        WHERE r.status = 'visible' ORDER BY r.id DESC`).all()
+        .filter(r => (!kind || r.kind === kind) && `${r.title} ${r.description || ''} ${r.topic || ''}`.toLowerCase().includes(q));
+    res.json({ success: true, data: rows.map(toResource), total: rows.length });
+});
+
+router.get('/resources/:id/file', (req, res) => {
+    const r = db.prepare("SELECT filename, file_data FROM forum_resources WHERE id = ? AND kind = 'file' AND status = 'visible'").get(Number(req.params.id));
+    if (!r || !r.file_data) return fail(res, 404, 'Không tìm thấy tài liệu.');
+    sendAttachment(res, r.filename, r.file_data);
+});
+
+router.post('/resources', checkRole('admin'), (req, res) => {
+    const b = req.body || {};
+    const kind = b.kind === 'link' ? 'link' : 'file';
+    if (!validText(b.title, 200)) return fail(res, 400, 'Nhập tiêu đề (tối đa 200 ký tự).');
+    const description = typeof b.description === 'string' ? b.description.trim() : '';
+    const topic = typeof b.topic === 'string' ? b.topic.trim() : '';
+    if (description.length > 2000) return fail(res, 400, 'Mô tả tối đa 2.000 ký tự.');
+    if (topic.length > 80) return fail(res, 400, 'Chủ đề tối đa 80 ký tự.');
+
+    let url = null, file = null;
+    if (kind === 'link') {
+        try {
+            const u = new URL(String(b.url || '').trim());
+            if (!['http:', 'https:'].includes(u.protocol)) throw new Error('protocol');
+            url = u.toString();
+        } catch (e) { return fail(res, 400, 'Nhập đường dẫn bắt đầu bằng http:// hoặc https://.'); }
+        if (url.length > 2000) return fail(res, 400, 'Đường dẫn quá dài.');
+    } else {
+        try { file = parseAttachment(b.attachment); } catch (e) { return fail(res, 400, e.message); }
+        if (!file) return fail(res, 400, 'Chọn tệp tài liệu (PDF, Word, Excel hoặc PowerPoint).');
+    }
+    const r = db.prepare(`INSERT INTO forum_resources (kind, title, description, topic, url, filename, file_data, size_bytes, created_by)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .run(kind, b.title.trim(), description || null, topic || null, url, file ? file.name : null, file ? file.bytes : null, file ? file.bytes.length : null, req.session.user.id);
+    res.status(201).json({ success: true, id: r.lastInsertRowid });
+});
+
+router.put('/resources/:id', checkRole('admin'), (req, res) => {
+    const id = Number(req.params.id), b = req.body || {};
+    if (!db.prepare("SELECT 1 FROM forum_resources WHERE id = ? AND status = 'visible'").get(id)) return fail(res, 404, 'Không tìm thấy tài liệu.');
+    if (!validText(b.title, 200)) return fail(res, 400, 'Nhập tiêu đề (tối đa 200 ký tự).');
+    const description = typeof b.description === 'string' ? b.description.trim().slice(0, 2000) : '';
+    const topic = typeof b.topic === 'string' ? b.topic.trim().slice(0, 80) : '';
+    db.prepare('UPDATE forum_resources SET title = ?, description = ?, topic = ? WHERE id = ?').run(b.title.trim(), description || null, topic || null, id);
+    res.json({ success: true });
+});
+
+router.delete('/resources/:id', checkRole('admin'), (req, res) => {
+    const r = db.prepare("UPDATE forum_resources SET status = 'deleted', file_data = NULL WHERE id = ? AND status = 'visible'").run(Number(req.params.id));
+    if (!r.changes) return fail(res, 404, 'Không tìm thấy tài liệu.');
+    res.json({ success: true });
+});
 
 router.get('/', (req, res) => {
     const userId = req.session.user.id;

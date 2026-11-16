@@ -98,3 +98,22 @@ a.btn-primary.as-link, a.btn-secondary.as-link { display: inline-block; text-ali
     .inv-detail-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) { .inv-stats { grid-template-columns: 1fr; } }
+
+/* ---------- Nhập kho hàng loạt · Kế thừa năm học ---------- */
+.imp-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-16); flex-wrap: wrap; }
+.imp-title { font-size: 16px; line-height: 24px; font-weight: 600; }
+.imp-actions { display: flex; gap: var(--space-12); flex-wrap: wrap; }
+.imp-help { display: flex; flex-direction: column; gap: var(--space-8); font-size: 14px; line-height: 20px; color: var(--text-secondary); }
+.imp-help .small { font-size: 12px; line-height: 18px; color: var(--text-muted); }
+.imp-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: var(--space-16); }
+.imp-table-card { padding: 0; overflow: hidden; }
+.imp-scroll { overflow-x: auto; max-height: 60vh; }
+.imp-table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 20px; }
+.imp-table th, .imp-table td { padding: var(--space-12) var(--space-16); text-align: left; vertical-align: top; border-bottom: 1px solid var(--border-subtle); }
+.imp-table th { position: sticky; top: 0; background: var(--surface-subtle); font-size: 12px; font-weight: 600; color: var(--text-secondary); white-space: nowrap; z-index: 1; }
+.imp-table tr.bad td { background: #fff6f5; }
+.imp-issue { margin-top: var(--space-4); font-size: 12px; line-height: 18px; color: var(--text-secondary); }
+.imp-bar { display: flex; gap: var(--space-12); justify-content: flex-end; flex-wrap: wrap; margin-top: var(--space-16); }
+.inv-form .imp-bar .btn-primary { align-self: auto; }
+.imp-year-select { max-width: 220px; }
+@media (max-width: 720px) { .imp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -14,7 +14,7 @@
 .sch-grid {
     --cols: 6;
     display: grid;
-    grid-template-columns: 64px repeat(var(--cols), minmax(150px, 1fr));
+    grid-template-columns: 96px repeat(var(--cols), minmax(150px, 1fr));
     gap: var(--space-12);
     min-width: 0;
 }
@@ -32,6 +32,26 @@
     background: var(--surface-subtle);
 }
 .sch-cell.today { background: #f5f5ff; }
+.sch-head-actions { display: flex; gap: var(--space-12); flex-wrap: wrap; }
+.sch-edit { align-self: flex-start; margin-top: var(--space-4); padding: 0 var(--space-8); border: 1px solid var(--border-subtle); border-radius: var(--radius-8); background: #fff; font: inherit; font-size: 12px; line-height: 20px; color: var(--text-secondary); cursor: pointer; }
+.sch-edit:hover { background: var(--surface-subtle); }
+
+/* Lưới theo tiết: ô thấp hơn vì có đủ 9 hàng; tách hai buổi bằng dải tiêu đề */
+.sch-time { min-width: 0; }
+.sch-period-name { font-weight: 500; color: var(--text-secondary); }
+.sch-session {
+    grid-column: 1 / -1;
+    padding: var(--space-4) var(--space-12);
+    border-radius: var(--radius-8);
+    background: var(--surface-muted);
+    color: var(--text-secondary);
+    font-size: 12px; line-height: 18px; font-weight: 600;
+}
+.sch-cell-p { min-height: 64px; }
+.sch-cell-p .sch-event { min-height: 0; }
+.sch-event .ev-period { font-weight: 500; color: var(--text-secondary); }
+.sch-event.sch-cont { min-height: 0; padding: var(--space-4) var(--space-8); opacity: .65; }
+
 
 .sch-event {
     display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4);

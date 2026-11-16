@@ -7,6 +7,7 @@ const router = express.Router();
 const db = require('../db/database');
 const { isAuthenticated, checkRole } = require('../middlewares/auth');
 const { formatCode } = require('../db/notify');
+const { CLASSES, CLASS_MESSAGE, normalizeClass } = require('../db/classes');
 
 // Chỉ Admin quản lý tài khoản
 router.use(isAuthenticated, checkRole('admin'));
@@ -55,7 +56,7 @@ const OPEN_LOANS = `(
 
 const USER_SELECT = `
     SELECT u.id, u.username, u.role, u.full_name, u.class_name, u.email, u.phone, u.code,
-           COALESCE(u.status, 'active') AS status, ${OPEN_LOANS} AS open_loans
+           CASE WHEN u.status IN ('locked', 'inactive') THEN 'inactive' ELSE 'active' END AS status, ${OPEN_LOANS} AS open_loans
     FROM users u
 `;
 
@@ -95,7 +96,7 @@ router.get('/', (req, res) => {
         const where = ["u.role IN ('student', 'teacher')"];
         const args = [];
         if (filter === 'student' || filter === 'teacher') { where.push('u.role = ?'); args.push(filter); }
-        if (filter === 'inactive') where.push("COALESCE(u.status, 'active') = 'inactive'");
+        if (filter === 'inactive') where.push("u.status IN ('locked', 'inactive')");
         if (q) {
             const like = '%' + q.replace(/[\\%_]/g, '\\$&') + '%';
             where.push("(u.full_name LIKE ? ESCAPE '\\' OR COALESCE(u.class_name, '') LIKE ? ESCAPE '\\' OR u.username LIKE ? ESCAPE '\\' OR COALESCE(u.code, '') LIKE ? ESCAPE '\\')");
@@ -123,14 +124,178 @@ router.get('/', (req, res) => {
     }
 });
 
+/* =====================================================================================
+   CẬP NHẬT HÀNG LOẠT QUA EXCEL: tải danh sách tài khoản về → sửa trong Excel → nạp lại, hệ thống tự cập nhật
+   Khóa nhận dạng = Mã HS/GV (nếu tài khoản chưa có mã thì dùng Tên đăng nhập).
+   Sửa được: Họ và tên, Lớp (học sinh), Email, Tên đăng nhập, Trạng thái. Không đổi vai trò, không tạo mới, không đụng mật khẩu.
+   ===================================================================================== */
+const MAX_BULK_ROWS = 3000;
+const STATUS_TEXT = { active: 'Hoạt động', inactive: 'Ngừng hoạt động' };
+const FIELD_LABEL = { full_name: 'Họ và tên', class_name: 'Lớp', email: 'Email', username: 'Tên đăng nhập', status: 'Trạng thái' };
+const foldVn = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
+
+const parseStatus = (v) => {
+    const f = foldVn(v);
+    if (['hoat dong', 'dang hoat dong', 'active', 'mo'].includes(f)) return 'active';
+    if (['ngung hoat dong', 'khoa', 'da khoa', 'inactive', 'locked'].includes(f)) return 'inactive';
+    return null;
+};
+const parseRoleText = (v) => {
+    const f = foldVn(v);
+    if (['hoc sinh', 'student', 'hs'].includes(f)) return 'student';
+    if (['giao vien', 'teacher', 'gv'].includes(f)) return 'teacher';
+    return null;
+};
+
+/* GET /api/admin/accounts/export?role=student|teacher&class=10A1 — toàn bộ tài khoản (không phân trang) để dựng tệp Excel */
+router.get('/export', (req, res) => {
+    try {
+        const where = ["u.role IN ('student', 'teacher')"], args = [];
+        if (['student', 'teacher'].includes(req.query.role)) { where.push('u.role = ?'); args.push(req.query.role); }
+        const cls = normalizeClass(req.query.class);
+        if (cls) { where.push('u.class_name = ?'); args.push(cls); }
+        const rows = db.prepare(`
+            SELECT u.code, u.full_name, u.role, u.class_name, u.email, u.username,
+                   CASE WHEN u.status IN ('locked', 'inactive') THEN 'inactive' ELSE 'active' END AS status
+            FROM users u WHERE ${where.join(' AND ')}
+            ORDER BY u.role DESC, u.class_name, u.full_name COLLATE NOCASE
+        `).all(...args);
+        res.status(200).json({ success: true, total: rows.length, classes: CLASSES, data: rows.map(r => ({ ...r, status_text: STATUS_TEXT[r.status] })) });
+    } catch (error) {
+        fail(res, 500, error.message);
+    }
+});
+
+/* Kiểm tra từng dòng, KHÔNG ghi DB. Cột vắng mặt trong tệp (undefined) thì giữ nguyên; ô để trống thì xóa giá trị (chỉ email). */
+function checkBulkRows(rows) {
+    const byCode = db.prepare("SELECT id FROM users WHERE LOWER(code) = ? AND role IN ('student', 'teacher')");
+    const byUser = db.prepare("SELECT id FROM users WHERE LOWER(username) = ? AND role IN ('student', 'teacher')");
+    const emailOwner = db.prepare('SELECT id FROM users WHERE LOWER(email) = ?');
+    const userOwner = db.prepare('SELECT id FROM users WHERE LOWER(username) = ?');
+    const seen = new Map(), emailSeen = new Map(), userSeen = new Map();
+
+    return rows.map((r, i) => {
+        const row = Number.isInteger(Number(r.row)) && Number(r.row) > 0 ? Number(r.row) : i + 1;
+        const code = clean(r.code, 50), usernameIn = r.username === undefined ? undefined : clean(r.username, 50).toLowerCase();
+        const out = { row, code, key: code || usernameIn || '', full_name: clean(r.full_name, 100), role: '', class_name: '', action: 'error', changes: [], issues: [], id: null };
+        const err = (m) => out.issues.push(m);
+
+        if (!code && !usernameIn) { err('Thiếu Mã HS/GV (hoặc Tên đăng nhập) để nhận dạng tài khoản'); return out; }
+        const found = code ? byCode.get(code.toLowerCase()) : byUser.get(usernameIn);
+        if (!found) { err(`Không tìm thấy tài khoản ${code ? 'mã ' + code : usernameIn}. Muốn thêm tài khoản mới hãy dùng “Nhập từ bảng tính”.`); return out; }
+        const u = getManaged(found.id);
+        const full = db.prepare('SELECT username FROM users WHERE id = ?').get(u.id);
+        out.id = u.id; out.role = u.role; out.class_name = u.class_name || ''; out.full_name = out.full_name || u.full_name;
+        if (seen.has(u.id)) { err(`Tài khoản này đã xuất hiện ở dòng ${seen.get(u.id)} trong tệp`); return out; }
+        seen.set(u.id, row);
+
+        const want = {};
+        if (r.role !== undefined && clean(r.role, 30)) {
+            const role = parseRoleText(r.role);
+            if (!role) err('Vai trò không hợp lệ (Học sinh / Giáo viên)');
+            else if (role !== u.role) err('Không đổi được vai trò của tài khoản');
+        }
+        if (r.full_name !== undefined) {
+            const n = clean(r.full_name, 100);
+            if (!n) err('Họ và tên không được để trống'); else want.full_name = n;
+        }
+        if (r.class_name !== undefined && u.role === 'student') {
+            const raw = clean(r.class_name, 20), c = normalizeClass(raw);
+            if (!raw) err('Học sinh phải có lớp');
+            else if (c) want.class_name = c;
+            else if (raw.toUpperCase() !== u.class_name) err(CLASS_MESSAGE);
+        }
+        if (r.email !== undefined) {
+            const e = clean(r.email, 120);
+            if (e && !EMAIL_RE.test(e)) err(`Email không hợp lệ: ${e}`);
+            else {
+                const o = e ? emailOwner.get(e.toLowerCase()) : null;
+                if (o && o.id !== u.id) err('Email đã gắn với tài khoản khác');
+                else if (e && emailSeen.has(e.toLowerCase()) && emailSeen.get(e.toLowerCase()) !== u.id) err('Email trùng với một dòng khác trong tệp');
+                else { want.email = e || ''; if (e) emailSeen.set(e.toLowerCase(), u.id); }
+            }
+        }
+        if (usernameIn !== undefined && code) {
+            if (!USER_RE.test(usernameIn)) err('Tên đăng nhập không hợp lệ (3–50 ký tự a–z, 0–9, . - _)');
+            else {
+                const o = userOwner.get(usernameIn);
+                if (o && o.id !== u.id) err('Tên đăng nhập đã được sử dụng');
+                else if (userSeen.has(usernameIn) && userSeen.get(usernameIn) !== u.id) err('Tên đăng nhập trùng với một dòng khác trong tệp');
+                else { want.username = usernameIn; userSeen.set(usernameIn, u.id); }
+            }
+        }
+        if (r.status !== undefined && clean(r.status, 30)) {
+            const s = parseStatus(r.status);
+            if (!s) err('Trạng thái không hợp lệ (Hoạt động / Ngừng hoạt động)'); else want.status = s;
+        }
+        if (out.issues.length) return out;
+
+        const cur = { full_name: u.full_name, class_name: u.class_name || '', email: u.email || '', username: full.username, status: u.status };
+        Object.keys(want).forEach((f) => {
+            if (want[f] !== cur[f]) out.changes.push({ field: f, label: FIELD_LABEL[f], from: f === 'status' ? STATUS_TEXT[cur[f]] : cur[f], to: f === 'status' ? STATUS_TEXT[want[f]] : want[f], value: want[f] });
+        });
+        out.action = out.changes.length ? 'update' : 'same';
+        return out;
+    });
+}
+
+const readBulkRows = (req, res) => {
+    const rows = req.body && req.body.rows;
+    if (!Array.isArray(rows) || !rows.length) { fail(res, 400, 'Tệp không có dòng dữ liệu nào.'); return null; }
+    if (rows.length > MAX_BULK_ROWS) { fail(res, 400, `Mỗi lần cập nhật tối đa ${MAX_BULK_ROWS} dòng. Hãy tách tệp.`); return null; }
+    return rows;
+};
+
+router.post('/bulk-update/preview', (req, res) => {
+    try {
+        const rows = readBulkRows(req, res); if (!rows) return;
+        const data = checkBulkRows(rows);
+        const n = (a) => data.filter(r => r.action === a).length;
+        res.status(200).json({ success: true, data, summary: { total: data.length, update: n('update'), same: n('same'), error: n('error') } });
+    } catch (error) {
+        fail(res, 500, error.message);
+    }
+});
+
+router.post('/bulk-update/commit', (req, res) => {
+    try {
+        const rows = readBulkRows(req, res); if (!rows) return;
+        const checked = checkBulkRows(rows);
+        const todo = checked.filter(r => r.action === 'update');
+        if (!todo.length) return fail(res, 400, 'Không có thay đổi hợp lệ nào để cập nhật.');
+        const COL = { full_name: 'full_name', class_name: 'class_name', email: 'email', username: 'username', status: 'status' };
+        let updated = 0, failed = 0;
+        const results = [];
+        db.transaction(() => {
+            for (const r of todo) {
+                try {
+                    const sets = [], args = [];
+                    r.changes.forEach((c) => {
+                        sets.push(`${COL[c.field]} = ?`);
+                        args.push(c.field === 'status' ? (c.value === 'inactive' ? 'locked' : 'active') : (c.field === 'email' ? c.value || null : c.value));
+                    });
+                    db.prepare(`UPDATE users SET ${sets.join(', ')} WHERE id = ?`).run(...args, r.id);
+                    updated++; results.push({ row: r.row, status: 'updated' });
+                } catch (e) {
+                    failed++; results.push({ row: r.row, status: 'failed', message: uniqueMessage(e) || 'Lỗi khi cập nhật dòng này' });
+                }
+            }
+        })();
+        res.status(200).json({
+            success: true, updated, failed,
+            same: checked.filter(r => r.action === 'same').length,
+            skipped: checked.filter(r => r.action === 'error').length, results
+        });
+    } catch (error) {
+        fail(res, 500, error.message);
+    }
+});
+
 /* ---------- GET /api/admin/accounts/meta — danh sách lớp cho ô chọn lớp ---------- */
 router.get('/meta', (req, res) => {
     try {
-        const used = db.prepare("SELECT DISTINCT class_name FROM users WHERE role = 'student' AND class_name IS NOT NULL AND TRIM(class_name) <> ''").all().map(r => r.class_name);
-        const defaults = [];
-        [10, 11, 12].forEach(g => ['A1', 'A2', 'A3', 'A4'].forEach(c => defaults.push(g + c)));
-        const classes = [...new Set([...defaults, ...used])].sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }));
-        res.status(200).json({ success: true, classes });
+        // Cố định: khối 10, 11, 12 mỗi khối lớp A1 → A14 (xem db/classes.js)
+        res.status(200).json({ success: true, classes: CLASSES });
     } catch (error) {
         fail(res, 500, error.message);
     }
@@ -155,7 +320,8 @@ router.post('/', (req, res) => {
         const b = req.body || {};
         const role = String(b.role || '');
         const full_name = clean(b.full_name, 100);
-        const class_name = clean(b.class_name, 20).toUpperCase();
+        const class_raw = clean(b.class_name, 20);
+        const class_name = normalizeClass(class_raw);
         const username = clean(b.username, 50).toLowerCase();
         const email = clean(b.email, 120);
         const phone = clean(b.phone, 20);
@@ -164,7 +330,8 @@ router.post('/', (req, res) => {
 
         if (!ROLES.includes(role)) return fail(res, 400, 'Chọn vai trò.');
         if (!full_name) return fail(res, 400, 'Nhập họ và tên.');
-        if (role === 'student' && !class_name) return fail(res, 400, 'Chọn lớp của học sinh.');
+        if (role === 'student' && !class_raw) return fail(res, 400, 'Chọn lớp của học sinh.');
+        if (role === 'student' && !class_name) return fail(res, 400, CLASS_MESSAGE);
         if (!USER_RE.test(username)) return fail(res, 400, 'Tên đăng nhập dùng 3–50 ký tự a–z, 0–9, dấu chấm, gạch ngang hoặc gạch dưới.');
         if (email && !EMAIL_RE.test(email)) return fail(res, 400, 'Email không hợp lệ.');
         if (phone && !PHONE_RE.test(phone)) return fail(res, 400, 'Số điện thoại không hợp lệ.');
@@ -209,13 +376,19 @@ router.put('/:id', (req, res) => {
         if (!['active', 'inactive'].includes(status)) return fail(res, 400, 'Trạng thái không hợp lệ.');
 
         let class_name = u.class_name;
-        if (u.role === 'student' && b.class_name) class_name = clean(b.class_name, 20).toUpperCase();
+        if (u.role === 'student' && b.class_name) {
+            const c = normalizeClass(b.class_name);
+            // Giữ nguyên được lớp cũ nằm ngoài danh sách (dữ liệu trước đây); đổi sang lớp mới thì phải thuộc danh sách
+            if (c) class_name = c;
+            else if (clean(b.class_name, 20).toUpperCase() !== u.class_name) return fail(res, 400, CLASS_MESSAGE);
+        }
 
         const photo = b.id_photo ? saveIdPhoto(b.id_photo) : null;
+        // Cột users.status trong DB chỉ cho 'active' | 'locked' (CHECK ở database.js); giao diện dùng 'inactive' = 'locked'
         db.prepare(`
             UPDATE users SET full_name = ?, email = ?, status = ?, class_name = ?, id_photo = COALESCE(?, id_photo)
             WHERE id = ?
-        `).run(full_name, email || null, status, u.role === 'student' ? class_name : null, photo, id);
+        `).run(full_name, email || null, status === 'inactive' ? 'locked' : 'active', u.role === 'student' ? class_name : null, photo, id);
 
         res.status(200).json({ success: true });
     } catch (error) {
@@ -248,6 +421,109 @@ router.post('/:id/reset-password', (req, res) => {
     } catch (error) {
         fail(res, 500, error.message);
     }
+});
+
+/* =================== KẾT THÚC NĂM HỌC ===================
+   Lớp 12 ra trường → xóa tài khoản · lớp 10 → 11 · lớp 11 → 12 (giữ nguyên số lớp, vd 10A3 → 11A3).
+   Học sinh mới thêm sau bằng "Nhập từ bảng tính" (chạy SAU bước này để không bị lên lớp nhầm). */
+db.exec(`
+  CREATE TABLE IF NOT EXISTS school_year_rollovers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    label TEXT,
+    graduated_deleted INTEGER DEFAULT 0,
+    graduated_locked INTEGER DEFAULT 0,
+    graduated_skipped INTEGER DEFAULT 0,
+    promoted_10 INTEGER DEFAULT 0,
+    promoted_11 INTEGER DEFAULT 0,
+    backup_file TEXT,
+    created_by INTEGER,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+`);
+const CLASS_RE = /^(10|11|12)A(\d{1,2})$/;
+const RECENT_DAYS = 60;
+
+function planYearEnd() {
+    const students = db.prepare(`${USER_SELECT} WHERE u.role = 'student' ORDER BY u.class_name, u.full_name`).all();
+    const plan = { graduating: [], blocked: [], p10: [], p11: [], invalid: [] };
+    for (const u of students) {
+        const m = CLASS_RE.exec(String(u.class_name || '').trim().toUpperCase());
+        if (!m) { plan.invalid.push(u); continue; }
+        if (m[1] === '12') (u.open_loans > 0 ? plan.blocked : plan.graduating).push(u);
+        else if (m[1] === '11') plan.p11.push({ ...u, to: `12A${m[2]}` });
+        else plan.p10.push({ ...u, to: `11A${m[2]}` });
+    }
+    return plan;
+}
+const lastRollover = () => db.prepare('SELECT id, label, created_at FROM school_year_rollovers ORDER BY id DESC LIMIT 1').get() || null;
+const slim = (u) => ({ id: u.id, code: u.code, full_name: u.full_name, class_name: u.class_name, status: u.status, open_loans: u.open_loans });
+
+/* GET /year-end/preview — xem trước, chưa thay đổi gì */
+router.get('/year-end/preview', (req, res) => {
+    try {
+        const p = planYearEnd();
+        res.status(200).json({
+            success: true,
+            data: {
+                graduating: p.graduating.map(slim), blocked: p.blocked.map(slim), invalid: p.invalid.map(slim),
+                promote10: p.p10.length, promote11: p.p11.length,
+                last_run: lastRollover(), recent_days: RECENT_DAYS
+            }
+        });
+    } catch (error) { fail(res, 500, error.message); }
+});
+
+/* POST /year-end/commit { label, expect: { graduating, promote10, promote11 }, force? } */
+router.post('/year-end/commit', async (req, res) => {
+    try {
+        const b = req.body || {};
+        const label = clean(b.label, 40);
+        if (!label) return fail(res, 400, 'Nhập tên năm học vừa kết thúc (ví dụ 2025-2026).');
+        const plan = planYearEnd();
+        const e = b.expect || {};
+        if (Number(e.graduating) !== plan.graduating.length || Number(e.promote10) !== plan.p10.length || Number(e.promote11) !== plan.p11.length) {
+            return fail(res, 409, 'Danh sách học sinh đã thay đổi từ lúc xem trước. Hãy tải lại trang và xem lại.', 'STALE');
+        }
+        const last = lastRollover();
+        if (last && !b.force) {
+            const days = db.prepare("SELECT julianday('now') - julianday(?) AS d").get(last.created_at).d;
+            if (days < RECENT_DAYS) return fail(res, 409, `Đã chuyển năm học “${last.label}” cách đây ${Math.floor(days)} ngày. Chạy lại sẽ cho học sinh lên lớp lần nữa. Chỉ tiếp tục nếu bạn chắc chắn.`, 'RECENT_RUN');
+        }
+
+        // Sao lưu cơ sở dữ liệu trước khi xóa (không hoàn tác được)
+        const dir = path.join(path.dirname(db.name), 'backups');
+        fs.mkdirSync(dir, { recursive: true });
+        const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+        const backupFile = path.join(dir, `truoc-chuyen-nam-hoc-${stamp}.db`);
+        await db.backup(backupFile);
+
+        const delOne = db.transaction((id) => {
+            db.prepare('DELETE FROM notifications WHERE user_id = ?').run(id);
+            db.prepare('DELETE FROM forum_likes WHERE user_id = ?').run(id);
+            db.prepare('DELETE FROM forum_saves WHERE user_id = ?').run(id);
+            db.prepare('DELETE FROM users WHERE id = ?').run(id);
+        });
+        let deleted = 0, locked = 0;
+        const setClass = db.prepare('UPDATE users SET class_name = ? WHERE id = ?');
+        db.transaction(() => {
+            for (const u of plan.graduating) {
+                try { delOne(u.id); deleted++; }
+                catch (err) {
+                    if (!/FOREIGN KEY/i.test(err.message)) throw err;
+                    // Đã có lịch sử mượn / đặt phòng / bài viết → giữ lịch sử, chỉ khóa tài khoản
+                    db.prepare("UPDATE users SET status = 'locked' WHERE id = ?").run(u.id); locked++;
+                }
+            }
+            for (const u of plan.p11) setClass.run(u.to, u.id);
+            for (const u of plan.p10) setClass.run(u.to, u.id);
+            db.prepare(`INSERT INTO school_year_rollovers (label, graduated_deleted, graduated_locked, graduated_skipped, promoted_10, promoted_11, backup_file, created_by)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(label, deleted, locked, plan.blocked.length, plan.p10.length, plan.p11.length, path.basename(backupFile), req.session && req.session.user ? req.session.user.id : null);
+        })();
+        res.status(200).json({
+            success: true,
+            data: { deleted, locked, skipped: plan.blocked.length, promoted10: plan.p10.length, promoted11: plan.p11.length, invalid: plan.invalid.length, backup: path.basename(backupFile) }
+        });
+    } catch (error) { console.error('[year-end]', error.message); fail(res, 500, 'Không chuyển được năm học: ' + error.message); }
 });
 
 /* ---------- DELETE /api/admin/accounts/:id  { reason } — chỉ xóa tài khoản đã ngừng hoạt động, không còn phiếu mở ---------- */
@@ -349,12 +625,14 @@ router.post('/import/batches/:id/rows', (req, res) => {
                 const role = ROLES.includes(r.role) ? r.role : null;
                 const code = clean(r.code, 50);
                 const full_name = clean(r.full_name, 100);
-                const class_name = clean(r.class_name, 20).toUpperCase();
+                const class_raw = clean(r.class_name, 20);
+                const class_name = normalizeClass(class_raw);
                 const email = clean(r.email, 120);
                 const username = clean(r.username || code, 50).toLowerCase().replace(/\s+/g, '');
 
                 if (!role || !code || !full_name) return { row, status: 'failed', message: 'Thiếu họ tên, mã hoặc vai trò hợp lệ' };
-                if (role === 'student' && !class_name) return { row, status: 'failed', message: 'Thiếu lớp của học sinh' };
+                if (role === 'student' && !class_raw) return { row, status: 'failed', message: 'Thiếu lớp của học sinh' };
+                if (role === 'student' && !class_name) return { row, status: 'failed', message: 'Lớp không hợp lệ (10A1–12A14)' };
                 if (!USER_RE.test(username)) return { row, status: 'failed', message: 'Tên đăng nhập không hợp lệ' };
                 if (email && !EMAIL_RE.test(email)) return { row, status: 'failed', message: 'Email không hợp lệ' };
 

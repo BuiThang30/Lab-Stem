@@ -5,7 +5,7 @@
     const T = window.Teacher, { $, esc, fmtDate } = T;
 
     const DAYS = ['THỨ HAI', 'THỨ BA', 'THỨ TƯ', 'THỨ NĂM', 'THỨ SÁU', 'THỨ BẢY', 'CHỦ NHẬT'];
-    const DEFAULT_SLOTS = [['08:00', '08:45'], ['09:00', '09:45'], ['13:30', '14:15']];
+    let periods = [];   // khung tiết của trường: sáng 5 tiết từ 07:00 · chiều 4 tiết từ 13:30 (GET /api/bookings/periods)
     const STATUS = { approved: 'Đã xác nhận', finished: 'Đã kết thúc' };
     const FORMAT_ICON = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>';
 
@@ -27,22 +27,35 @@
             $('sched-table').innerHTML = `<tbody><tr><td>${T.empty('Tài khoản chưa có thông tin lớp. Liên hệ quản trị viên để cập nhật.')}</td></tr></tbody>`;
         } else {
             const days = Array.from({ length: hasWeekend() ? 7 : 6 }, (_, i) => T.addDays(data.week_start, i));
-            const slots = new Map(DEFAULT_SLOTS.map(([s, e]) => [s + '|' + e, [s, e]]));
-            data.events.forEach(e => slots.set(e.start + '|' + e.end, [e.start, e.end]));
-            const rows = [...slots.values()].sort((a, b) => (a[0] + a[1] < b[0] + b[1] ? -1 : 1));
-            const cell = (d, [s, e]) => {
-                const list = data.events.filter(x => x.usage_date === d && x.start === s && x.end === e);
+            const hm = t => String(t).slice(0, 5);
+            // Mỗi buổi học nằm ở hàng của tiết đầu tiên mà nó chạm tới; buổi ngoài khung tiết có hàng riêng
+            const firstPeriod = e => periods.find(p => p.start < hm(e.end) && p.end > hm(e.start));
+            const rows = periods.map(p => ({ key: p.session + '|' + p.start, p }));
+            data.events.forEach(e => { if (!firstPeriod(e)) { const k = 'x|' + hm(e.start) + '|' + hm(e.end); if (!rows.some(r => r.key === k)) rows.push({ key: k, extra: { start: hm(e.start), end: hm(e.end) } }); } });
+            const cell = (d, r) => {
+                const list = data.events.filter(x => {
+                    if (x.usage_date !== d) return false;
+                    const fp = firstPeriod(x);
+                    return r.extra ? (!fp && hm(x.start) === r.extra.start && hm(x.end) === r.extra.end) : (fp && fp.session === r.p.session && fp.start === r.p.start);
+                });
                 return `<td class="${list.length ? '' : 'sched-empty'}">${list.map(ev => `
                     <button type="button" class="calendar-event sched-event" data-event="${ev.id}">
                         <strong>${esc(ev.lesson_name || ev.purpose)}</strong>
                         <span>${esc(ev.class_name || cls)} · ${esc(ev.teacher_name)}</span>
-                        <span class="sched-time">${esc(ev.start)} – ${esc(ev.end)}</span>
+                        <span class="sched-time">${esc(hm(ev.start))} – ${esc(hm(ev.end))}</span>
                         <span class="sched-status">${esc(STATUS[ev.status] || ev.status)}</span>
                     </button>`).join('')}</td>`;
             };
+            let lastSession = '';
             $('sched-table').innerHTML = `
-                <thead><tr><th scope="col">Giờ</th>${days.map((d, i) => `<th scope="col"${d === data.today ? ' class="today" aria-current="date"' : ''}>${DAYS[i]}<br>${dm(d)}</th>`).join('')}</tr></thead>
-                <tbody>${rows.map(r => `<tr><th scope="row" class="sched-hour">${r[0]}<br>${r[1]}</th>${days.map(d => cell(d, r)).join('')}</tr>`).join('')}</tbody>`;
+                <thead><tr><th scope="col">Tiết</th>${days.map((d, i) => `<th scope="col"${d === data.today ? ' class="today" aria-current="date"' : ''}>${DAYS[i]}<br>${dm(d)}</th>`).join('')}</tr></thead>
+                <tbody>${rows.map(r => {
+                    const session = r.p ? r.p.session : 'extra';
+                    const head = session !== lastSession ? `<tr class="sched-session"><th colspan="${days.length + 1}" scope="colgroup">${esc(r.p ? r.p.session_label : 'Ngoài khung tiết')}</th></tr>` : '';
+                    lastSession = session;
+                    const label = r.p ? `${esc(r.p.label)}<br>${r.p.start} – ${r.p.end}` : `${r.extra.start}<br>${r.extra.end}`;
+                    return head + `<tr><th scope="row" class="sched-hour">${label}</th>${days.map(d => cell(d, r)).join('')}</tr>`;
+                }).join('')}</tbody>`;
         }
         $('sched-table').classList.toggle('with-weekend', hasWeekend());
 
@@ -52,7 +65,7 @@
                 <h3>${esc(m.title)}</h3>
                 <small>${esc(m.author_name)} · Cập nhật ${fmtDate(m.created_at)}</small>
                 <p>${esc(m.description || ('Tài liệu cho lớp ' + (m.class_name || cls) + (m.lesson_name ? ' · ' + m.lesson_name : '') + '.'))}</p>
-                <a class="btn-secondary" href="/api/materials/${m.id}/download">Mở tài liệu</a>
+                ${m.url ? `<a class="btn-secondary" href="/student/material-detail?id=${m.id}">Mở tài liệu</a>` : `<a class="btn-secondary" href="/api/materials/${m.id}/download">Tải xuống</a>`}
             </article>`).join('') || T.empty(cls ? 'Chưa có tài liệu nào cho các buổi học của lớp bạn.' : 'Chưa có tài liệu.');
     }
 
@@ -74,6 +87,7 @@
     }
 
     async function load() {
+        if (!periods.length) periods = (await T.request('/api/bookings/periods')).periods;
         data = await T.request('/api/student/schedule' + (week ? `?week=${week}` : ''));
         week = data.week_start;
         render();

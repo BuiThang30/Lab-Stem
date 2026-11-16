@@ -14,7 +14,7 @@
             <h3>${esc(m.title)}</h3>
             <small>${esc(m.author_name)} · Cập nhật ${fmtDate(m.created_at)}</small>
             <p>${esc(summary(m))}</p>
-            <a class="btn-secondary" href="/student/material-detail?id=${m.id}">Mở tài liệu</a>
+            ${m.url ? `<a class="btn-secondary" href="/student/material-detail?id=${m.id}">Mở tài liệu</a>` : `<a class="btn-secondary" href="/api/materials/${m.id}/download">Tải xuống</a>`}
         </article>`;
 
     async function load(append = false) {

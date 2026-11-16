@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý phòng - Quản trị viên</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/requests.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/handoffs.css">
+    <link rel="stylesheet" href="/css/inventory.css">
+</head>
+<body>
+    <div id="app-shell" data-role="admin" data-active="rooms" data-title="Quản lý phòng">
+
+        <header class="page-head">
+            <div class="page-head-row">
+                <div class="page-head-title">
+                    <h1>Quản lý phòng</h1>
+                    <p>Thêm phòng mới, sửa tên và sức chứa, ngừng hoạt động hoặc xóa phòng không còn dùng.</p>
+                </div>
+                <a class="btn-secondary as-link" href="/admin/schedule">Xem lịch phòng</a>
+            </div>
+        </header>
+
+        <div class="detail-grid">
+            <form class="card inv-form" id="room-form" novalidate>
+                <h2>Thêm phòng</h2>
+                <label class="field"><span>Tên phòng *</span>
+                    <input type="text" id="f-name" maxlength="100" placeholder="Vd. Phòng STEM 02" autocomplete="off"></label>
+                <label class="field"><span>Sức chứa (số người)</span>
+                    <input type="number" id="f-capacity" min="1" max="500" inputmode="numeric" placeholder="Vd. 40"></label>
+                <div class="form-error" id="f-error" role="alert" hidden></div>
+                <button type="submit" class="btn-primary" id="btn-save">Thêm phòng</button>
+            </form>
+
+            <aside class="card inv-side">
+                <h2>Lưu ý</h2>
+                <p>Phòng đang hoạt động sẽ xuất hiện khi giáo viên đặt phòng và khi admin sắp xếp lịch.</p>
+                <p class="small">Phòng còn buổi sắp tới (chờ duyệt / đã xác nhận) không thể ngừng hoạt động hoặc xóa. Phòng đã có lịch sử sử dụng chỉ có thể ngừng hoạt động để giữ nguyên số liệu báo cáo; phòng chưa từng được đặt thì xóa hẳn được.</p>
+            </aside>
+        </div>
+
+        <section class="card imp-table-card">
+            <div class="imp-scroll">
+                <table class="imp-table">
+                    <thead><tr><th>Tên phòng</th><th>Sức chứa</th><th>Trạng thái</th><th>Buổi sắp tới</th><th>Tổng số buổi</th><th>Thao tác</th></tr></thead>
+                    <tbody id="room-body"></tbody>
+                </table>
+            </div>
+        </section>
+
+    </div>
+
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/admin_rooms.js"></script>
+</body>
+</html>

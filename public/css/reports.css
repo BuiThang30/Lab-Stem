@@ -114,8 +114,22 @@
     .rp-paper { padding: var(--space-20); }
 }
 
+/* Bảng số liệu trong báo cáo thống kê */
+.rp-th { font-size: 14px; line-height: 20px; font-weight: 600; margin-top: var(--space-8); }
+.rp-table-wrap { overflow-x: auto; }
+.rp-table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 18px; }
+.rp-table th, .rp-table td { border: 1px solid var(--border-subtle); padding: var(--space-4) var(--space-8); text-align: left; vertical-align: top; }
+.rp-table th { background: var(--surface-subtle); font-weight: 600; }
+.rp-table td.num { text-align: right; white-space: nowrap; }
+.rp-sent { display: flex; flex-direction: column; gap: var(--space-12); }
+.rp-sent-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-8); font-size: 14px; line-height: 20px; }
+.rp-sent-list .small { color: var(--text-muted); font-size: 12px; line-height: 18px; }
+
 @media print {
     @page { margin: 16mm; }
+    .rp-sent { display: none !important; }
+    .rp-table { page-break-inside: auto; }
+    .rp-table tr { page-break-inside: avoid; }
     body { background: #fff; }
     .sidebar, .top-bar, .page-head, .footer, .to-top, .modal-overlay { display: none !important; }
     .admin-layout { display: block; min-height: 0; background: #fff; }

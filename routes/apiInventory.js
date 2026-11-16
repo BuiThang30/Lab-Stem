@@ -12,7 +12,7 @@ router.use(isAuthenticated, checkRole('admin'));
 
 const PAGE_SIZE = 10;
 const FILTERS = ['all', 'available', 'borrowing', 'maintenance'];
-const DEFAULT_CATEGORIES = ['Vi điều khiển', 'Cảm biến', 'Robot & cơ khí', 'Điện tử cơ bản', 'Phụ kiện', 'Dụng cụ', 'Khác'];
+const DEFAULT_CATEGORIES = ['Vi điều khiển', 'Cảm biến', 'Robot & cơ khí', 'Điện tử cơ bản', 'Linh kiện', 'Phụ kiện', 'Dụng cụ', 'Khác'];
 const MAX_IMAGE = 5 * 1024 * 1024;
 const UPLOAD_DIR = path.join(__dirname, '..', 'uploads', 'equipment');
 
@@ -41,7 +41,7 @@ const VIEW = `
 
 const present = (r) => ({
     id: r.id, code: r.code, name: r.name, category: r.category || '',
-    location: r.location || '', description: r.description || '', specs: r.specs || '', usage_note: r.usage_note || '', image: r.image || null,
+    location: r.location || '', description: r.description || '', specs: r.specs || '', usage_note: r.usage_notes || '', image: r.image || null,
     total: r.total_quantity, available: r.available_quantity,
     borrowing: r.borrowing, stopped: r.stopped,
     // đang kiểm tra / bảo dưỡng / hết hàng / khả dụng
@@ -147,7 +147,7 @@ router.post('/', (req, res) => {
         const adminId = req.session.user.id;
         const id = db.transaction(() => {
             const eid = db.prepare(`
-                INSERT INTO equipment (code, name, category, total_quantity, available_quantity, status, location, description, specs, usage_note, image, managed_by)
+                INSERT INTO equipment (code, name, category, total_quantity, available_quantity, status, location, description, specs, usage_notes, image, managed_by)
                 VALUES (?, ?, ?, ?, ?, 'available', ?, ?, ?, ?, ?, ?)
             `).run(code, name, category, quantity, quantity, location, description || null, specs || null, usageNote || null, saved ? saved.url : null, adminId).lastInsertRowid;
             db.prepare(`
@@ -158,6 +158,171 @@ router.post('/', (req, res) => {
         res.status(201).json({ success: true, id });
     } catch (error) {
         if (saved && saved.file) fs.unlink(saved.file, () => {});   // không để lại ảnh mồ côi khi lưu DB thất bại
+        res.status(500).json({ success: false, message: error.message });
+    }
+});
+
+/* =====================================================================================
+   NHẬP KHO HÀNG LOẠT  (phải đặt TRƯỚC các route '/:id')
+   ===================================================================================== */
+const MAX_IMPORT_ROWS = 1000;
+const CODE_RE = /^[A-Z0-9][A-Z0-9._-]{1,39}$/;
+// So khớp lĩnh vực không phân biệt hoa/thường và dấu tiếng Việt
+const fold = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
+
+// Năm học bắt đầu từ tháng 8: 12/11/2026 -> '2026-2027'; 05/03/2027 -> '2026-2027'
+function schoolYearOf(ymd) {
+    const y = Number(ymd.slice(0, 4)), m = Number(ymd.slice(5, 7));
+    return m >= 8 ? `${y}-${y + 1}` : `${y - 1}-${y}`;
+}
+const validYear = (s) => /^\d{4}-\d{4}$/.test(s) && Number(s.slice(5)) === Number(s.slice(0, 4)) + 1;
+const prevYear = (s) => `${Number(s.slice(0, 4)) - 1}-${Number(s.slice(0, 4))}`;
+const nextYear = (s) => `${Number(s.slice(5))}-${Number(s.slice(5)) + 1}`;
+
+// Chấp nhận YYYY-MM-DD hoặc DD/MM/YYYY (tệp Excel của người dùng); trả về YYYY-MM-DD hoặc null
+function normDate(v) {
+    const s = String(v ?? '').trim();
+    if (!s) return '';
+    let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s), y, mo, d;
+    if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+    else if ((m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(s))) { d = +m[1]; mo = +m[2]; y = +m[3]; }
+    else return null;
+    const iso = `${String(y).padStart(4, '0')}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    return new Date(iso + 'T00:00:00Z').toISOString().slice(0, 10) === iso ? iso : null;
+}
+
+/* Kiểm tra từng dòng của tệp; KHÔNG ghi gì vào DB.
+   action: create (mã mới → thêm thiết bị) · restock (mã đã có → cộng thêm số lượng) · invalid (lỗi → bỏ qua) */
+function checkImportRows(rows) {
+    const cats = new Map(categories().map(c => [fold(c), c]));
+    const t = today();
+    const seen = new Map();
+    const byCode = db.prepare('SELECT id, name, total_quantity FROM equipment WHERE code = ?');
+    return rows.map((r, i) => {
+        const row = Number.isInteger(Number(r.row)) && Number(r.row) > 0 ? Number(r.row) : i + 1;
+        const code = clean(r.code, 40).toUpperCase();
+        const name = clean(r.name, 120);
+        const catRaw = clean(r.category, 60);
+        const location = clean(r.location, 120);
+        const qtyRaw = String(r.quantity ?? '').trim();
+        const quantity = Number(qtyRaw.replace(/[.,\s]/g, ''));
+        const date = normDate(r.received_date);
+        const out = {
+            row, code, name, category: cats.get(fold(catRaw)) || catRaw, location,
+            description: clean(r.description, 1000), specs: clean(r.specs, 1000), usage_note: clean(r.usage_note, 1000),
+            source: clean(r.source, 200), quantity: Number.isFinite(quantity) ? quantity : 0,
+            received_date: date || t, action: 'invalid', issues: [], existing: null
+        };
+        const bad = (msg) => out.issues.push(msg);
+
+        if (!code) bad('Thiếu mã thiết bị');
+        else if (!CODE_RE.test(code)) bad('Mã chỉ gồm chữ, số, - _ . (2–40 ký tự)');
+        if (!Number.isInteger(quantity) || quantity < 1 || quantity > 9999) bad('Số lượng phải là số nguyên từ 1 đến 9999');
+        if (date === null) bad('Ngày nhập kho không hợp lệ (dùng dd/mm/yyyy)');
+        else if (date && date > t) bad('Ngày nhập kho ở tương lai');
+
+        if (code && CODE_RE.test(code)) {
+            if (seen.has(code)) bad(`Trùng mã với dòng ${seen.get(code)} trong tệp`);
+            else seen.set(code, row);
+            const ex = byCode.get(code);
+            if (ex) {
+                out.existing = { id: ex.id, name: ex.name, total: ex.total_quantity };
+                if (name && fold(name) !== fold(ex.name)) out.issues.push(`note:Tên trong tệp khác tên đang lưu (“${ex.name}”) — giữ tên cũ`);
+            } else {
+                if (!name) bad('Thiếu tên thiết bị');
+                if (!catRaw) bad('Thiếu lĩnh vực');
+                else if (!cats.has(fold(catRaw))) bad(`Lĩnh vực “${catRaw}” chưa có trong danh mục`);
+                if (!location) bad('Thiếu vị trí lưu trữ');
+            }
+        }
+        const errors = out.issues.filter(s => !s.startsWith('note:'));
+        out.action = errors.length ? 'invalid' : out.existing ? 'restock' : 'create';
+        out.issues = out.issues.map(s => s.replace(/^note:/, ''));
+        out.has_error = errors.length > 0;
+        return out;
+    });
+}
+
+const readRows = (req, res) => {
+    const rows = req.body && req.body.rows;
+    if (!Array.isArray(rows) || !rows.length) { fail(res, 400, 'Tệp không có dòng dữ liệu nào.'); return null; }
+    if (rows.length > MAX_IMPORT_ROWS) { fail(res, 400, `Mỗi lần nhập tối đa ${MAX_IMPORT_ROWS} dòng. Hãy tách tệp.`); return null; }
+    return rows;
+};
+
+/* ---------- GET /api/inventory/import/template — biểu mẫu nhập kho (CSV UTF-8, mở được bằng Excel) ---------- */
+router.get('/import/template', (req, res) => {
+    const q = (v) => /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+    const rows = [
+        ['Mã thiết bị', 'Tên thiết bị', 'Lĩnh vực', 'Số lượng nhập', 'Vị trí lưu trữ', 'Ngày nhập kho', 'Nguồn nhập / chứng từ', 'Mô tả ngắn', 'Thông số kỹ thuật', 'Lưu ý khi sử dụng'],
+        ['ARD-UNO-R3', 'Arduino Uno R3', 'Vi điều khiển', '20', 'Tủ A1 · Ngăn 02', '01/09/2026', 'Phiếu nhập 015/2026', 'Bo mạch vi điều khiển cho học sinh', 'ATmega328P, 5V, 16 MHz', 'Không cấp nguồn quá 12V'],
+        ['LK-LED-5MM-DO', 'LED 5mm đỏ', 'Linh kiện', '200', 'Tủ C1 · Hộp 03', '01/09/2026', 'Phiếu nhập 016/2026', 'Đèn LED đơn sắc', '5mm, 2V, 20mA', 'Cần điện trở hạn dòng'],
+        ['SEN-HCSR04', 'Cảm biến siêu âm HC-SR04', 'Cảm biến', '30', 'Tủ B2 · Ngăn 01', '01/09/2026', 'Phiếu nhập 015/2026', '', '', '']
+    ];
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="mau-nhap-kho.csv"');
+    res.send('\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n'));
+});
+
+/* ---------- GET /api/inventory/import/info — danh mục lĩnh vực + hướng dẫn cột (cho trang nhập và tệp .xlsx mẫu) ---------- */
+router.get('/import/info', (req, res) => {
+    res.status(200).json({ success: true, categories: categories(), today: today(), max_rows: MAX_IMPORT_ROWS });
+});
+
+/* ---------- POST /api/inventory/import/preview { rows:[{row, code, name, category, quantity, location, received_date, source, description, specs, usage_note}] } ---------- */
+router.post('/import/preview', (req, res) => {
+    try {
+        const rows = readRows(req, res); if (!rows) return;
+        const data = checkImportRows(rows);
+        const count = (a) => data.filter(r => r.action === a).length;
+        res.status(200).json({ success: true, data, summary: { total: data.length, create: count('create'), restock: count('restock'), invalid: count('invalid') } });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+});
+
+/* ---------- POST /api/inventory/import/commit { file_name, rows } — ghi các dòng hợp lệ trong MỘT giao dịch; dòng lỗi bị bỏ qua ---------- */
+router.post('/import/commit', (req, res) => {
+    try {
+        const rows = readRows(req, res); if (!rows) return;
+        const checked = checkImportRows(rows);
+        const good = checked.filter(r => r.action !== 'invalid');
+        if (!good.length) return fail(res, 400, 'Không có dòng hợp lệ nào để nhập.');
+
+        const adminId = req.session.user.id;
+        const batch = db.transaction(() => {
+            const b = db.prepare('INSERT INTO stock_in_batches (file_name, total_rows, created_by) VALUES (?, ?, ?)')
+                .run(clean(req.body.file_name, 200) || null, checked.length, adminId);
+            const batchId = b.lastInsertRowid;
+            const insEq = db.prepare(`
+                INSERT INTO equipment (code, name, category, total_quantity, available_quantity, status, location, description, specs, usage_notes, managed_by)
+                VALUES (?, ?, ?, ?, ?, 'available', ?, ?, ?, ?, ?)`);
+            const addQty = db.prepare('UPDATE equipment SET total_quantity = total_quantity + ?, available_quantity = available_quantity + ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
+            const insIn = db.prepare('INSERT INTO equipment_stock_in (equipment_id, quantity, received_date, source, created_by, batch_id) VALUES (?, ?, ?, ?, ?, ?)');
+            let created = 0, restock = 0;
+            for (const r of good) {
+                let eid;
+                if (r.action === 'create') {
+                    eid = insEq.run(r.code, r.name, r.category, r.quantity, r.quantity, r.location, r.description || null, r.specs || null, r.usage_note || null, adminId).lastInsertRowid;
+                    created++;
+                } else {
+                    eid = r.existing.id;
+                    addQty.run(r.quantity, r.quantity, eid);
+                    restock++;
+                }
+                insIn.run(eid, r.quantity, r.received_date, r.source || null, adminId, batchId);
+            }
+            db.prepare('UPDATE stock_in_batches SET created_count = ?, restock_count = ?, skipped_count = ? WHERE id = ?')
+                .run(created, restock, checked.length - good.length, batchId);
+            return { id: batchId, created, restock };
+        })();
+
+        res.status(201).json({
+            success: true,
+            batch: { id: batch.id, code: formatCode('LN', batch.id), created: batch.created, restock: batch.restock, skipped: checked.length - good.length },
+            results: checked.map(r => ({ row: r.row, code: r.code, name: r.name || (r.existing && r.existing.name) || '', action: r.action, quantity: r.quantity, issues: r.issues }))
+        });
+    } catch (error) {
         res.status(500).json({ success: false, message: error.message });
     }
 });
@@ -191,6 +356,8 @@ router.get('/:id', (req, res) => {
         });
         db.prepare("SELECT id, kind, quantity, created_at, date(created_at, 'localtime') AS d FROM equipment_incidents WHERE equipment_id = ?").all(id)
             .forEach(r => ev.push({ date: r.d, ts: r.created_at, code: formatCode('SC', r.id), text: r.kind === 'damaged' ? 'Tiếp nhận báo hỏng' : `Ghi nhận thiếu ${r.quantity} thiết bị` }));
+        db.prepare("SELECT school_year, quantity, date(created_at, 'localtime') AS d, created_at FROM inventory_year_openings WHERE equipment_id = ?").all(id)
+            .forEach(r => ev.push({ date: r.d, ts: r.created_at, code: 'KT-' + r.school_year, text: `Kế thừa ${r.quantity} thiết bị sang năm học ${r.school_year.replace('-', '–')}` }));
         ev.sort((a, b) => (a.ts < b.ts ? 1 : a.ts > b.ts ? -1 : 0));
 
         res.status(200).json({ success: true, data: {
@@ -218,7 +385,7 @@ router.put('/:id', (req, res) => {
         // usage_note không gửi lên → giữ nguyên giá trị cũ (tương thích form chưa có ô này)
         const sets = ['name = ?', 'location = ?', 'description = ?', 'specs = ?'];
         const args = [name, clean(b.location, 120) || null, clean(b.description, 1000) || null, clean(b.specs, 1000) || null];
-        if (b.usage_note !== undefined) { sets.push('usage_note = ?'); args.push(clean(b.usage_note, 1000) || null); }
+        if (b.usage_note !== undefined) { sets.push('usage_notes = ?'); args.push(clean(b.usage_note, 1000) || null); }
         const sql = 'UPDATE equipment SET ' + sets.join(', ') + ' WHERE id = ?';
         db.prepare(sql).run(...args, id);
         res.status(200).json({ success: true });

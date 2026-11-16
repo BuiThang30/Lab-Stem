@@ -54,6 +54,8 @@
             ${row('Mục đích', d.purpose || '—')}
             ${row('Thời gian', `${fmtDate(d.usage_date)} · ${hm(d.start_time)} – ${hm(d.end_time)}`)}
             ${row('Phòng', d.room_name)}
+            ${d.subject_group ? row('Tổ / nhóm chuyên môn', d.subject_group) : ''}
+            ${d.attendees ? row('Số học sinh', d.attendees) : ''}
             ${row('Công bố lịch học', d.is_class_schedule ? `Có${d.class_name_booked ? ' · Lớp ' + d.class_name_booked : ''}` : 'Không')}
             ${row('Tên buổi học', d.lesson_name || '—')}
             ${row('Tài liệu đính kèm', d.attachment_name || 'Không có')}

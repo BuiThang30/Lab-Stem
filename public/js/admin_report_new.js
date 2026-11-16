@@ -18,11 +18,21 @@
     const HEAD = {
         inventory: ['Lập báo cáo kiểm kê', 'Đối chiếu số lượng hệ thống với kiểm kê thực tế và ghi rõ chênh lệch.'],
         maintenance: ['Lập báo cáo bảo dưỡng', 'Tổng hợp sự cố và lịch bảo dưỡng phát sinh trong kỳ báo cáo.'],
-        stock_in: ['Lập báo cáo nhập kho', 'Tổng hợp các lần nhập thiết bị vào kho trong kỳ báo cáo.']
+        stock_in: ['Lập báo cáo nhập kho', 'Tổng hợp các lần nhập thiết bị vào kho trong kỳ báo cáo.'],
+        stock_stats: ['Lập báo cáo thống kê thiết bị trong kho', 'Thống kê số lượng thiết bị hiện có theo lĩnh vực và từng mã thiết bị.'],
+        movement: ['Lập báo cáo biến động thiết bị', 'Số lượng đầu kỳ, nhập thêm, cho mượn, nhận lại, hỏng/thiếu và cuối kỳ của từng thiết bị.'],
+        usage_frequency: ['Lập báo cáo tần suất sử dụng thiết bị', 'Số lượt mượn của từng thiết bị trong kỳ, thiết bị nào dùng nhiều và thiết bị chưa dùng.'],
+        room_usage: ['Lập báo cáo lượt sử dụng phòng', 'Số lượt, số tiết và số giờ phòng thực hành STEM đã sử dụng trong kỳ báo cáo.'],
+        teacher_usage: ['Lập báo cáo lượt sử dụng của giáo viên', 'Số lượt và số tiết từng giáo viên đã dùng phòng STEM, cùng số lượt mượn thiết bị.']
     };
     const AUTO = {
         maintenance: ['Số liệu sự cố & bảo dưỡng', 'Lấy tự động từ trang Sự cố & bảo dưỡng: các mục báo hoặc giải quyết trong kỳ báo cáo.'],
-        stock_in: ['Số liệu nhập kho', 'Lấy tự động từ sổ nhập kho: các lần nhập thiết bị trong kỳ báo cáo.']
+        stock_in: ['Số liệu nhập kho', 'Lấy tự động từ sổ nhập kho: các lần nhập thiết bị trong kỳ báo cáo.'],
+        stock_stats: ['Số liệu thống kê kho', 'Lấy tự động từ kho thiết bị tại thời điểm lập báo cáo (không phụ thuộc kỳ báo cáo).'],
+        movement: ['Số liệu biến động', 'Lấy tự động từ sổ nhập kho, phiếu mượn và sự cố thiết bị trong kỳ báo cáo.'],
+        usage_frequency: ['Số liệu tần suất sử dụng', 'Lấy tự động từ các phiếu mượn đã bàn giao trong kỳ báo cáo.'],
+        room_usage: ['Số liệu sử dụng phòng', 'Lấy tự động từ các buổi dùng phòng đã diễn ra trong kỳ (cùng nguồn với Sổ đầu bài).'],
+        teacher_usage: ['Số liệu theo giáo viên', 'Lấy tự động từ các buổi dùng phòng đã diễn ra và phiếu mượn thiết bị của giáo viên trong kỳ.']
     };
 
     const type = () => $('f-type').value;
@@ -38,7 +48,7 @@
     /* ---------- Tên mặc định theo loại + kỳ ---------- */
     function autoName() {
         const from = $('f-from').value, to = $('f-to').value;
-        const base = `${RU.TYPE[type()]} thiết bị phòng STEM`;
+        const base = RU.TABLE_TYPES.includes(type()) ? `Báo cáo ${RU.TYPE[type()].toLowerCase()}` : `${RU.TYPE[type()]} thiết bị phòng STEM`;
         if (!from || !to) return base;
         if (from.slice(0, 7) === to.slice(0, 7)) return `${base} tháng ${from.slice(5, 7)}/${from.slice(0, 4)}`;
         return `${base} từ ${fmtDate(from)} đến ${fmtDate(to)}`;
@@ -55,7 +65,7 @@
         if (crumb) crumb.textContent = title;
         document.title = `${title} - Quản trị viên`;
 
-        $('scope-wrap').hidden = t === 'maintenance';
+        $('scope-wrap').hidden = RU.NO_SCOPE.includes(t);
         $('sec-inventory').hidden = t !== 'inventory';
         $('sec-auto').hidden = t === 'inventory';
         if (AUTO[t]) { $('auto-title').textContent = AUTO[t][0]; $('auto-hint').textContent = AUTO[t][1]; }
@@ -124,7 +134,7 @@
             name: $('f-name').value.trim(),
             period_from: $('f-from').value,
             period_to: $('f-to').value,
-            scope: type() === 'maintenance' ? 'all' : $('f-scope').value || 'all',
+            scope: RU.NO_SCOPE.includes(type()) ? 'all' : $('f-scope').value || 'all',
             comment: $('f-comment').value.trim(),
             proposal: $('f-proposal').value.trim()
         };

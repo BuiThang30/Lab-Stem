@@ -39,6 +39,7 @@ app.use(express.static(path.join(__dirname, 'public'), {
 app.use('/api/auth', require('./routes/apiAuth'));
 app.use('/api/bookings', require('./routes/apiBooking'));
 app.use('/api/profile', require('./routes/apiProfile'));
+app.use('/api/admin/rooms', require('./routes/apiRooms'));
 app.use('/api/admin/accounts', require('./routes/apiAdminAccounts')); 
 app.use('/api/admin', require('./routes/apiAdmin'));                 
 app.use('/api/requests', require('./routes/apiRequests'));           

@@ -107,6 +107,64 @@
             }).join('');
         };
 
+        /* ---------- Popup nội dung tin nhắn "Liên hệ quản lý phòng" (chỉ admin) ---------- */
+        const fmtTime = (v) => { const d = new Date(String(v).replace(' ', 'T') + 'Z'); return isNaN(d) ? '' : d.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }); };
+        const showContact = async (id, preset) => {
+            let ov = document.getElementById('contact-overlay');
+            if (!ov) {
+                document.body.insertAdjacentHTML('beforeend', `
+                    <div class="modal-overlay" id="contact-overlay" hidden>
+                        <div class="modal modal-md" role="dialog" aria-modal="true" aria-labelledby="contact-title">
+                            <div class="modal-header">
+                                <div class="modal-title-group">
+                                    <div class="modal-title" id="contact-title">Giáo viên liên hệ</div>
+                                    <div class="modal-sub" id="contact-sub"></div>
+                                </div>
+                                <button type="button" class="icon-btn" id="contact-x" aria-label="Đóng">${ICON_CLOSE}</button>
+                            </div>
+                            <div class="modal-body" id="contact-body"></div>
+                            <div class="modal-actions" id="contact-actions"></div>
+                        </div>
+                    </div>`);
+                ov = document.getElementById('contact-overlay');
+                const close = () => { ov.hidden = true; };
+                document.getElementById('contact-x').addEventListener('click', close);
+                ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
+                document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !ov.hidden) close(); });
+            }
+            const body = document.getElementById('contact-body'), actions = document.getElementById('contact-actions');
+            document.getElementById('contact-sub').textContent = '';
+            body.textContent = 'Đang tải…'; actions.innerHTML = ''; ov.hidden = false;
+            try {
+                let m;
+                if (preset) m = preset;
+                else {
+                    const res = await fetch(`/api/admin/contact/${id}`);
+                    const d = await res.json();
+                    if (!res.ok || !d.success) throw new Error(d.message || 'Không tải được tin nhắn.');
+                    m = d.data;
+                }
+                document.getElementById('contact-title').textContent = m.subject;
+                document.getElementById('contact-sub').textContent = `${m.topic_label || ''} · ${fmtTime(m.created_at)}`;
+                const row = (l, v) => v ? `<div style="display:flex;gap:12px;margin-bottom:6px"><span style="min-width:96px;color:var(--text-secondary,#475569)">${l}</span><strong>${esc(v)}</strong></div>` : '';
+                body.innerHTML = (m.full_name ? row('Giáo viên', m.full_name) + row('Điện thoại', m.phone) + row('Email', m.email) : '') +
+                    `<div style="margin-top:12px;white-space:pre-wrap;word-break:break-word">${esc(m.message)}</div>`;
+                actions.innerHTML = (m.email ? `<a class="btn-secondary" style="display:inline-block;text-decoration:none;text-align:center" href="mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('Re: ' + m.subject)}">Trả lời qua email</a>` : '') +
+                    '<button type="button" class="btn-primary" id="contact-close">Đóng</button>';
+                document.getElementById('contact-close').addEventListener('click', () => { ov.hidden = true; });
+                document.getElementById('contact-close').focus();
+            } catch (e) {
+                body.textContent = e.message || 'Không tải được tin nhắn.';
+                actions.innerHTML = '<button type="button" class="btn-primary" id="contact-close">Đóng</button>';
+                document.getElementById('contact-close').addEventListener('click', () => { ov.hidden = true; });
+            }
+        };
+        // Thông báo "Liên hệ" cũ không còn tin gốc: vẫn hiện popup bằng nội dung đầy đủ trong thông báo
+        const showNotice = (n) => {
+            showContact(0, { subject: String(n.title).replace(/^Giáo viên liên hệ:\s*/, ''), message: n.content, topic_label: 'Liên hệ', created_at: n.created_at });
+        };
+        const contactIdOf = (n) => { const m = n && typeof n.link === 'string' ? /^contact:(\d+)$/.exec(n.link) : null; return m ? Number(m[1]) : null; };
+
         /* ---------- Popup thông báo mới ---------- */
         const showToast = (n) => {
             const el = document.createElement('div');
@@ -118,7 +176,7 @@
                     <div class="toast-text">${esc(n.content)}</div>
                 </div>`;
             const remove = () => { el.classList.add('out'); setTimeout(() => el.remove(), 200); };
-            el.addEventListener('click', () => { remove(); openPanel(); });
+            el.addEventListener('click', () => { remove(); const cid = contactIdOf(n); if (cid) { markOneRead(n.id); showContact(cid); } else if (n.category === 'Liên hệ') { markOneRead(n.id); showNotice(n); } else openPanel(); });
             toastStack.appendChild(el);
             setTimeout(remove, 6000);
         };
@@ -184,7 +242,10 @@
             const id = Number(itemEl.dataset.id);
             const n = all.find(x => x.id === id);
             const read = await markOneRead(id);
-            if (read && n && n.link) window.location.href = n.link;
+            const cid = contactIdOf(n);
+            if (read && cid) { panel.classList.remove('active'); return showContact(cid); }
+            if (read && n && n.category === 'Liên hệ') { panel.classList.remove('active'); return showNotice(n); }
+            if (read && n && n.link && !/^contact:/.test(n.link)) window.location.href = n.link;
         };
 
         /* ---------- Sự kiện ---------- */

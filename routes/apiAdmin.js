@@ -7,6 +7,21 @@ const { formatCode } = require('../db/notify');
 // Chỉ cho phép Admin truy cập
 router.use(isAuthenticated, checkRole('admin'));
 
+/* GET /api/admin/contact/:id — nội dung đầy đủ tin nhắn "Liên hệ quản lý phòng" của giáo viên (hiện trong popup) */
+const CONTACT_TOPICS = { room: 'Đặt / sử dụng phòng', equipment: 'Thiết bị & mượn trả', material: 'Tài liệu', incident: 'Sự cố', other: 'Khác' };
+router.get('/contact/:id', (req, res) => {
+    try {
+        const id = Number(req.params.id);
+        const m = Number.isInteger(id) ? db.prepare(`
+            SELECT c.id, c.topic, c.subject, c.message, c.created_at, u.full_name, u.phone, u.email, u.code
+            FROM contact_messages c JOIN users u ON u.id = c.user_id WHERE c.id = ?`).get(id) : null;
+        if (!m) return res.status(404).json({ success: false, message: 'Không tìm thấy tin nhắn.' });
+        res.status(200).json({ success: true, data: { ...m, topic_label: CONTACT_TOPICS[m.topic] || m.topic } });
+    } catch (error) {
+        res.status(500).json({ success: false, message: 'Lỗi Server' });
+    }
+});
+
 router.get('/dashboard', (req, res) => {
     try {
         const pendingBorrow = db.prepare("SELECT COUNT(*) AS c FROM borrow_requests WHERE status = 'pending'").get().c;

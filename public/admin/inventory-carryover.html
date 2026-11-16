@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kế thừa kho năm học - Quản trị viên</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/requests.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/handoffs.css">
+    <link rel="stylesheet" href="/css/inventory.css">
+</head>
+<body>
+    <div id="app-shell" data-role="admin" data-active="inventory" data-title="Kế thừa kho năm học">
+
+        <header class="page-head">
+            <div class="page-head-row">
+                <div class="page-head-title">
+                    <h1>Kế thừa kho năm học</h1>
+                    <p>Ghi số dư đầu năm học mới từ số lượng thiết bị hiện có, không cần nhập lại từ đầu.</p>
+                </div>
+                <a class="btn-secondary as-link" href="/admin/inventory">Về kho thiết bị</a>
+            </div>
+        </header>
+
+        <section class="card inv-form">
+            <div class="imp-head">
+                <label class="field imp-year-select"><span>Năm học</span><select id="f-year"></select></label>
+                <div id="year-status" class="imp-help"></div>
+            </div>
+            <div class="alert alert-info" role="note">
+                <div>
+                    <div class="alert-title">Kế thừa không làm thay đổi số lượng trong kho</div>
+                    <div class="alert-text">Thiết bị và số lượng hiện có được giữ nguyên sang năm mới. Hệ thống chỉ lưu lại số dư đầu năm học để báo cáo: cuối năm = số dư đầu năm + nhập thêm trong năm. Mỗi năm học chỉ kế thừa một lần.</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="card imp-table-card" id="item-card">
+            <div class="imp-scroll">
+                <table class="imp-table">
+                    <thead><tr>
+                        <th><input type="checkbox" id="chk-all" aria-label="Chọn tất cả" checked></th>
+                        <th>Mã</th><th>Thiết bị</th><th>Lĩnh vực</th><th>Tổng</th><th>Khả dụng</th><th>Đang mượn</th><th>Ngừng cho mượn</th>
+                    </tr></thead>
+                    <tbody id="item-body"></tbody>
+                </table>
+            </div>
+        </section>
+        <div class="form-error" id="co-error" role="alert" hidden></div>
+        <div class="imp-bar">
+            <span class="list-meta" id="co-meta"></span>
+            <button type="button" class="btn-primary" id="btn-carry">Kế thừa sang năm học mới</button>
+        </div>
+
+        <section class="card inv-form">
+            <h2 class="imp-title">Các năm học</h2>
+            <div class="imp-scroll">
+                <table class="imp-table">
+                    <thead><tr><th>Năm học</th><th>Số dư đầu năm (kế thừa)</th><th>Nhập thêm trong năm</th><th>Ngày kế thừa</th></tr></thead>
+                    <tbody id="year-body"></tbody>
+                </table>
+            </div>
+        </section>
+
+    </div>
+
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/admin_inventory_carryover.js"></script>
+</body>
+</html>

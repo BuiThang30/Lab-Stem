@@ -144,7 +144,7 @@ router.get('/:type/:id', (req, res) => {
             usage_date: b.usage_date, start_time: b.start_time, end_time: b.end_time,
             room_name: b.room_name,
             is_class_schedule: !!b.is_class_schedule, class_name_booked: b.class_name, lesson_name: b.lesson_name,
-            attachment_name: b.attachment_name,
+            attachment_name: b.attachment_name, subject_group: b.subject_group, attendees: b.attendees,
             conflicts: b.status === 'pending' ? roomConflicts(b) : [],
             admin_note: b.admin_note, reject_reason: b.reject_reason, handled_at: b.handled_at
         }});

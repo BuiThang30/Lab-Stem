@@ -3,22 +3,44 @@
     'use strict';
     const { fmtDate } = window.ReqUtil;
 
-    const TYPE = { inventory: 'Kiểm kê', maintenance: 'Bảo dưỡng', stock_in: 'Nhập kho' };
+    const TYPE = {
+        inventory: 'Kiểm kê', maintenance: 'Bảo dưỡng', stock_in: 'Nhập kho',
+        stock_stats: 'Thống kê kho', movement: 'Biến động thiết bị', usage_frequency: 'Tần suất sử dụng thiết bị',
+        room_usage: 'Lượt sử dụng phòng', teacher_usage: 'Lượt sử dụng của giáo viên'
+    };
+    // Loại báo cáo số liệu dạng bảng (data.tables) và loại không lọc theo lĩnh vực thiết bị
+    const TABLE_TYPES = ['stock_stats', 'movement', 'usage_frequency', 'room_usage', 'teacher_usage'];
+    const NO_SCOPE = ['maintenance', 'room_usage', 'teacher_usage'];
     const DOC_TITLE = {
         inventory: 'BÁO CÁO KIỂM KÊ THIẾT BỊ',
         maintenance: 'BÁO CÁO BẢO DƯỠNG THIẾT BỊ',
-        stock_in: 'BÁO CÁO NHẬP KHO THIẾT BỊ'
+        stock_in: 'BÁO CÁO NHẬP KHO THIẾT BỊ',
+        stock_stats: 'BÁO CÁO THỐNG KÊ THIẾT BỊ TRONG KHO',
+        movement: 'BÁO CÁO BIẾN ĐỘNG THIẾT BỊ',
+        usage_frequency: 'BÁO CÁO TẦN SUẤT SỬ DỤNG THIẾT BỊ',
+        room_usage: 'BÁO CÁO LƯỢT SỬ DỤNG PHÒNG THỰC HÀNH STEM',
+        teacher_usage: 'BÁO CÁO LƯỢT SỬ DỤNG PHÒNG VÀ THIẾT BỊ CỦA GIÁO VIÊN'
     };
     const SECTIONS = {
         inventory: ['1. Tổng hợp kho', '2. Kết quả đối chiếu'],
         maintenance: ['1. Tổng hợp sự cố & bảo dưỡng', '2. Chi tiết xử lý'],
-        stock_in: ['1. Tổng hợp nhập kho', '2. Chi tiết nhập kho']
+        stock_in: ['1. Tổng hợp nhập kho', '2. Chi tiết nhập kho'],
+        stock_stats: ['1. Tổng hợp kho', '2. Số liệu chi tiết'],
+        movement: ['1. Tổng hợp biến động', '2. Số liệu chi tiết'],
+        usage_frequency: ['1. Tổng hợp sử dụng', '2. Số liệu chi tiết'],
+        room_usage: ['1. Tổng hợp sử dụng phòng', '2. Số liệu chi tiết'],
+        teacher_usage: ['1. Tổng hợp theo giáo viên', '2. Số liệu chi tiết']
     };
     const STATE = { new: 'Mới báo', processing: 'Đang xử lý', resolved: 'Đã giải quyết' };
 
     const summaryLine = (type, s) => {
         s = s || {};
         if (type === 'inventory') return `Tổng ${s.total || 0} thiết bị · ${s.available || 0} khả dụng · ${s.borrowing || 0} đang mượn · ${s.stopped || 0} đang kiểm tra / bảo dưỡng.`;
+        if (type === 'stock_stats') return `Tính đến ${fmtDate(s.as_of)}: ${s.codes || 0} mã thiết bị · tổng ${s.total || 0} · ${s.available || 0} khả dụng · ${s.borrowing || 0} đang mượn · ${s.stopped || 0} đang kiểm tra / bảo dưỡng.`;
+        if (type === 'movement') return `${s.codes || 0} mã thiết bị · đầu kỳ ${s.opening || 0} · nhập thêm ${s.stock_in || 0} · cuối kỳ ${s.closing || 0} · cho mượn ${s.lent || 0} · nhận lại ${s.returned || 0} · hỏng/thiếu ${s.incidents || 0}.`;
+        if (type === 'usage_frequency') return `${s.codes || 0} mã thiết bị · ${s.used || 0} mã có sử dụng · ${s.unused || 0} mã chưa sử dụng · ${s.loans || 0} lượt mượn · ${s.quantity || 0} thiết bị đã giao.`;
+        if (type === 'room_usage') return `${s.sessions || 0} lượt sử dụng · ${s.periods || 0} tiết · ${s.hours || 0} giờ · ${s.rooms || 0} phòng · ${s.days || 0} ngày có sử dụng.`;
+        if (type === 'teacher_usage') return `${s.teachers || 0} giáo viên · ${s.sessions || 0} lượt dùng phòng · ${s.periods || 0} tiết · ${s.loans || 0} lượt mượn thiết bị (${s.quantity || 0} thiết bị).`;
         if (type === 'maintenance') return `Tổng ${s.total || 0} mục · ${s.new || 0} mới báo · ${s.processing || 0} đang xử lý · ${s.resolved || 0} đã giải quyết.`;
         return `${s.entries || 0} lần nhập · ${s.quantity || 0} thiết bị · ${s.codes || 0} mã thiết bị.`;
     };
@@ -43,6 +65,12 @@
             }
             return lines;
         }
+        if (TABLE_TYPES.includes(type)) {
+            // Bản rút gọn dùng ở form lập báo cáo; bản đầy đủ là các bảng ở trang xem trước
+            const t = (data.tables || [])[0];
+            if (!t || !t.rows.length) return ['Không có số liệu trong kỳ báo cáo.'];
+            return t.rows.map((r) => r.map((c, i) => (i === 0 || t.columns.length < 3 ? String(c) : `${t.columns[i]} ${c}`)).join(' · '));
+        }
         if (type === 'maintenance') {
             const rows = data.rows || [];
             if (!rows.length) return ['Không phát sinh sự cố hay lịch bảo dưỡng trong kỳ báo cáo.'];
@@ -53,5 +81,5 @@
         return rows.map((r) => `${fmtDate(r.date)} · ${r.name} (${r.code}): +${r.quantity}${r.source ? ' · ' + r.source : ''}`);
     };
 
-    window.ReportUtil = { TYPE, DOC_TITLE, SECTIONS, STATE, summaryLine, detailLines };
+    window.ReportUtil = { TYPE, TABLE_TYPES, NO_SCOPE, DOC_TITLE, SECTIONS, STATE, summaryLine, detailLines };
 })();

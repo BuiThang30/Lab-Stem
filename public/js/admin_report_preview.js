@@ -12,11 +12,20 @@
 
     const paragraphs = (lines) => lines.map((l) => `<p>${esc(l)}</p>`).join('');
 
+    const isNum = (v) => typeof v === 'number';
+    const tablesHtml = (tables) => (tables || []).map((t) => `
+        <h4 class="rp-th">${esc(t.title)}</h4>
+        <div class="rp-table-wrap"><table class="rp-table">
+            <thead><tr>${t.columns.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead>
+            <tbody>${t.rows.length ? t.rows.map((row) => `<tr>${row.map((c) => `<td${isNum(c) ? ' class="num"' : ''}>${esc(c)}</td>`).join('')}</tr>`).join('')
+                : `<tr><td colspan="${t.columns.length}">Không có số liệu trong kỳ báo cáo.</td></tr>`}</tbody>
+        </table></div>`).join('');
+
     function paper(r) {
         const d = r.data || {};
         const [s1, s2] = RU.SECTIONS[r.type];
         const period = r.period_from === r.period_to ? fmtDate(r.period_from) : `${fmtDate(r.period_from)} – ${fmtDate(r.period_to)}`;
-        const scope = r.type !== 'maintenance' && r.scope !== 'all' ? `<br>Phạm vi: ${esc(d.scope_label || r.scope)}` : '';
+        const scope = !RU.NO_SCOPE.includes(r.type) && r.scope !== 'all' ? `<br>Phạm vi: ${esc(d.scope_label || r.scope)}` : '';
 
         const notes = [];
         if (r.comment) notes.push(`<p>${esc(r.comment)}</p>`);
@@ -32,7 +41,7 @@
             <h3 class="rp-h">${esc(s1)}</h3>
             <div class="rp-body"><p>${esc(RU.summaryLine(r.type, d.summary))}</p></div>
             <h3 class="rp-h">${esc(s2)}</h3>
-            <div class="rp-body">${paragraphs(RU.detailLines(r.type, d))}</div>
+            <div class="rp-body">${RU.TABLE_TYPES.includes(r.type) ? tablesHtml(d.tables) : paragraphs(RU.detailLines(r.type, d))}</div>
             <h3 class="rp-h">3. Nhận xét &amp; đề xuất</h3>
             <div class="rp-body soft">${notes.length ? notes.join('') : '<p>Chưa có nhận xét hay đề xuất.</p>'}</div>
             <p class="rp-sign">Người lập báo cáo<br>${esc(r.author || '')}</p>`;
@@ -52,7 +61,10 @@
         back.textContent = draft ? 'Quay lại chỉnh sửa' : 'Quay lại danh sách';
         back.href = draft ? `/admin/report-new?id=${r.id}` : '/admin/reports';
         $('btn-pdf').disabled = false;
+        $('btn-xlsx').disabled = false;
+        $('btn-send').hidden = draft;
         $('paper').innerHTML = paper(r);
+        loadSent();
     }
 
     const printNow = () => setTimeout(() => window.print(), 150);
@@ -79,6 +91,69 @@
         });
     }
 
+    /* ---------- Xuất Excel (SheetJS, dựng tại trình duyệt) ---------- */
+    function exportXlsx() {
+        if (!report) return;
+        if (!window.XLSX) { window.alert('Không tải được thư viện Excel. Tải lại trang rồi thử lại.'); return; }
+        const r = report, d = r.data || {};
+        const period = r.period_from === r.period_to ? fmtDate(r.period_from) : `${fmtDate(r.period_from)} – ${fmtDate(r.period_to)}`;
+        const aoa = [['TRƯỜNG THPT BẮC ĐÔNG QUAN'], ['PHÒNG THỰC HÀNH STEM'], [RU.DOC_TITLE[r.type]],
+            [`Kỳ báo cáo: ${period}`], [`Người lập: ${r.author || '—'} · Ngày lập: ${fmtDate(r.created_on)}`], [], [RU.summaryLine(r.type, d.summary)], []];
+        if (RU.TABLE_TYPES.includes(r.type)) {
+            (d.tables || []).forEach((t) => { aoa.push([t.title], t.columns, ...t.rows, []); });
+        } else {
+            RU.detailLines(r.type, d).forEach((l) => aoa.push([l]));
+            aoa.push([]);
+        }
+        if (r.comment) aoa.push(['Nhận xét', r.comment]);
+        if (r.proposal) aoa.push(['Đề xuất', r.proposal]);
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        ws['!cols'] = Array.from({ length: 8 }, (_, i) => ({ wch: i === 1 ? 32 : 18 }));
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Bao cao');
+        XLSX.writeFile(wb, `${r.code}.xlsx`);
+    }
+
+    /* ---------- Gửi cấp trên ---------- */
+    const METHOD = { file: 'Nộp tệp (PDF/Excel)', email: 'Email', paper: 'Bản in' };
+
+    async function loadSent() {
+        if (!report || report.status === 'draft') { $('pv-sent').hidden = true; return; }
+        const { ok, data } = await api(`/api/reports/${report.id}/submissions`);
+        const rows = ok && data.success ? data.data : [];
+        $('pv-sent').hidden = rows.length === 0;
+        $('pv-sent-list').innerHTML = rows.map((s) => `<li><strong>${esc(s.recipient)}</strong> · ${esc(METHOD[s.method] || s.method)}
+            <div class="small">${esc(fmtDate((s.sent_at || '').slice(0, 10)))} · ${esc(s.sender || '')}${s.note ? ' · ' + esc(s.note) : ''}</div></li>`).join('');
+    }
+
+    function sendUp() {
+        if (!report || report.status === 'draft') return;
+        window.Dialog.open({
+            title: 'Gửi báo cáo cấp trên',
+            subtitle: `${report.code} · ${report.name}`,
+            text: 'Hệ thống ghi lại lần gửi này trong báo cáo. Hãy xuất PDF/Excel để đính kèm khi gửi. Chọn “Email” sẽ mở ứng dụng thư với tiêu đề và nội dung soạn sẵn.',
+            size: 'md',
+            fields: [
+                { type: 'text', name: 'recipient', label: 'Đơn vị / người nhận', placeholder: 'Vd. Ban giám hiệu, Phòng GD&ĐT', required: true, maxlength: 150 },
+                { type: 'radio', name: 'method', label: 'Hình thức gửi', value: 'file', options: Object.entries(METHOD).map(([value, label]) => ({ value, label })) },
+                { type: 'textarea', name: 'note', label: 'Ghi chú', rows: 3, maxlength: 500 }
+            ],
+            cancelLabel: 'Hủy',
+            submit: { label: 'Ghi nhận đã gửi' },
+            onSubmit: async (v) => {
+                const { ok, data } = await api(`/api/reports/${report.id}/submissions`, 'POST', { recipient: v.recipient, method: v.method, note: v.note });
+                if (!ok || !data.success) throw new Error(data.message || 'Không ghi nhận được lúc này. Vui lòng thử lại.');
+                $('pv-banner').innerHTML = `<div class="alert alert-success">${ICON_CHECK}<div class="alert-title">Đã ghi nhận gửi ${esc(report.code)} cho ${esc(v.recipient)}.</div></div>`;
+                loadSent();
+                if (v.method === 'email') {
+                    const subject = encodeURIComponent(`[Trường THPT Bắc Đông Quan] ${report.name}`);
+                    const body = encodeURIComponent(`Kính gửi ${v.recipient},\n\nPhòng thực hành STEM xin gửi báo cáo "${report.name}" (${report.code}).\n${RU.summaryLine(report.type, (report.data || {}).summary)}\n\nBáo cáo chi tiết xem tệp đính kèm.\n\nTrân trọng.`);
+                    window.location.href = `mailto:?subject=${subject}&body=${body}`;
+                }
+            }
+        });
+    }
+
     async function init() {
         if (!id) { $('paper').innerHTML = '<p class="rp-empty-text">Không tìm thấy báo cáo. Quay lại danh sách để chọn báo cáo.</p>'; $('pv-sub').textContent = ''; return; }
         const { ok, data } = await api(`/api/reports/${id}`);
@@ -92,6 +167,8 @@
     }
 
     $('btn-pdf').addEventListener('click', exportPdf);
+    $('btn-xlsx').addEventListener('click', exportXlsx);
+    $('btn-send').addEventListener('click', sendUp);
 
     const toTop = $('to-top');
     window.addEventListener('scroll', () => toTop.classList.toggle('show', window.scrollY > 300), { passive: true });
