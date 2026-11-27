@@ -147,12 +147,36 @@
                 document.getElementById('contact-title').textContent = m.subject;
                 document.getElementById('contact-sub').textContent = `${m.topic_label || ''} · ${fmtTime(m.created_at)}`;
                 const row = (l, v) => v ? `<div style="display:flex;gap:12px;margin-bottom:6px"><span style="min-width:96px;color:var(--text-secondary,#475569)">${l}</span><strong>${esc(v)}</strong></div>` : '';
-                body.innerHTML = (m.full_name ? row('Giáo viên', m.full_name) + row('Điện thoại', m.phone) + row('Email', m.email) : '') +
-                    `<div style="margin-top:12px;white-space:pre-wrap;word-break:break-word">${esc(m.message)}</div>`;
-                actions.innerHTML = (m.email ? `<a class="btn-secondary" style="display:inline-block;text-decoration:none;text-align:center" href="mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('Re: ' + m.subject)}">Trả lời qua email</a>` : '') +
-                    '<button type="button" class="btn-primary" id="contact-close">Đóng</button>';
+                const who = m.role === 'student' ? 'Học sinh' : 'Giáo viên';
+                const canReply = Boolean(id) && !preset;
+                body.innerHTML = (m.full_name ? row(who, m.full_name) + row('Điện thoại', m.phone) + row('Email', m.email) : '') +
+                    `<div style="margin-top:12px;white-space:pre-wrap;word-break:break-word">${esc(m.message)}</div>` +
+                    (m.reply ? `<div style="margin-top:16px;padding:12px 14px;border-left:3px solid #534cd9;background:#f2f2ff;border-radius:8px;white-space:pre-wrap;word-break:break-word"><div style="font-size:12px;color:#443dcc;font-weight:600;margin-bottom:4px">Đã trả lời lúc ${esc(fmtTime(m.replied_at))}</div>${esc(m.reply)}</div>` : '') +
+                    (canReply ? `<label style="display:block;margin-top:16px;font-weight:500" for="contact-reply">${m.reply ? 'Trả lời thêm' : 'Trả lời'}</label>
+                        <textarea id="contact-reply" rows="4" maxlength="2000" placeholder="Nhập nội dung trả lời…" style="width:100%;margin-top:6px;padding:10px 12px;border:1px solid #c5cad1;border-radius:8px;font:inherit;resize:vertical"></textarea>
+                        <div style="margin-top:6px;font-size:12px;color:#667085">${m.email ? `Bản trả lời được lưu trong mục Liên hệ của người gửi, gửi thông báo và email tới ${esc(m.email)}.` : 'Người này chưa có email nên chỉ gửi thông báo và lưu vào mục Liên hệ trong hệ thống.'}</div>
+                        <div id="contact-reply-msg" role="status" style="margin-top:8px;font-size:14px" hidden></div>` : '');
+                actions.innerHTML = (canReply ? '<button type="button" class="btn-primary" id="contact-send">Gửi trả lời</button>' : '') +
+                    `<button type="button" class="${canReply ? 'btn-secondary' : 'btn-primary'}" id="contact-close">Đóng</button>`;
                 document.getElementById('contact-close').addEventListener('click', () => { ov.hidden = true; });
-                document.getElementById('contact-close').focus();
+                if (canReply) {
+                    const send = document.getElementById('contact-send'), box = document.getElementById('contact-reply'), msg = document.getElementById('contact-reply-msg');
+                    const say = (t, bad) => { msg.textContent = t; msg.style.color = bad ? '#b42318' : '#027a48'; msg.hidden = false; };
+                    send.addEventListener('click', async () => {
+                        const text = box.value.trim();
+                        if (!text) { say('Hãy nhập nội dung trả lời.', true); return box.focus(); }
+                        send.disabled = true; send.textContent = 'Đang gửi…';
+                        try {
+                            const res = await fetch(`/api/admin/contact/${id}/reply`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text }) });
+                            const d = await res.json();
+                            if (!res.ok || !d.success) throw new Error(d.message || 'Không gửi được. Vui lòng thử lại.');
+                            const note = { sent: 'Đã gửi trả lời qua thông báo và email.', failed: 'Đã lưu và gửi thông báo, nhưng email chưa gửi được (kiểm tra địa chỉ email và cấu hình MAIL_USER/MAIL_PASS).',
+                                disabled: 'Đã lưu và gửi thông báo. Email chưa được bật (chưa cấu hình MAIL_USER/MAIL_PASS).', 'no-email': 'Đã lưu và gửi thông báo (người này chưa có email).', 'opted-out': 'Đã lưu và gửi thông báo. Người này đã tắt nhận email nên không gửi mail.' }[d.emailed] || 'Đã gửi trả lời.';
+                            say(note, d.emailed === 'failed'); box.value = ''; send.textContent = 'Đã gửi';
+                        } catch (e) { say(e.message, true); send.disabled = false; send.textContent = 'Gửi trả lời'; }
+                    });
+                    box.focus();
+                } else document.getElementById('contact-close').focus();
             } catch (e) {
                 body.textContent = e.message || 'Không tải được tin nhắn.';
                 actions.innerHTML = '<button type="button" class="btn-primary" id="contact-close">Đóng</button>';

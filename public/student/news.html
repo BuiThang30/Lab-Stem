@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tin tức - Học sinh</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/teacher.css">
+    <link rel="stylesheet" href="/css/student.css">
+</head>
+<body class="teacher-page student-page">
+    <div id="app-shell" data-role="student" data-active="news" data-title="Tin tức">
+        <div class="teacher-message" id="page-message" role="status" tabindex="-1" hidden></div>
+        <div class="teacher-page-header">
+            <header class="teacher-heading">
+                <div>
+                    <h1>Tin tức</h1>
+                    <p>Thông báo, sự kiện và hoạt động mới nhất từ phòng Lab STEM.</p>
+                </div>
+            </header>
+            <div class="student-filters">
+                <input class="student-search" type="search" id="news-search" placeholder="Tìm tin tức…" aria-label="Tìm tin tức" maxlength="100">
+                <div class="teacher-chips" role="group" aria-label="Lọc theo chuyên mục" id="news-cats"></div>
+            </div>
+        </div>
+        <p class="student-count" id="news-count" aria-live="polite">Đang tải…</p>
+        <div class="teacher-stack">
+            <div class="teacher-stack" id="news-list"><p class="teacher-empty">Đang tải tin tức…</p></div>
+            <button type="button" class="btn-secondary" id="news-more" hidden>Xem thêm tin</button>
+        </div>
+    </div>
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/components/dialog.js"></script>
+    <script src="/js/components/dialogs.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/teacher_common.js"></script>
+    <script src="/js/components/back-to-top.js"></script>
+    <script src="/js/news_view.js"></script>
+</body>
+</html>

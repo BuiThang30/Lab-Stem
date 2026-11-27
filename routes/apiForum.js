@@ -8,6 +8,15 @@ const { parseAttachment, sendAttachment } = require('../db/attachment');
 router.use(isAuthenticated);
 const fail = (res, status, message) => res.status(status).json({ success: false, message });
 const validText = (v, max) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
+// Chuẩn hóa liên kết đính kèm: rỗng -> null; chỉ nhận http/https, tối đa 2000 ký tự
+const parseLink = (v) => {
+    if (v == null || String(v).trim() === '') return null;
+    let u;
+    try { u = new URL(String(v).trim()); } catch (e) { throw new Error('Đường dẫn không hợp lệ. Hãy nhập địa chỉ bắt đầu bằng http:// hoặc https://.'); }
+    if (!['http:', 'https:'].includes(u.protocol)) throw new Error('Đường dẫn không hợp lệ. Hãy nhập địa chỉ bắt đầu bằng http:// hoặc https://.');
+    if (u.toString().length > 2000) throw new Error('Đường dẫn quá dài (tối đa 2.000 ký tự).');
+    return u.toString();
+};
 const visible = id => db.prepare("SELECT id FROM forum_posts WHERE id = ? AND status = 'visible'").get(id);
 
 /* =================== TÀI LIỆU & LIÊN KẾT (admin đăng, mọi người dùng xem) ===================
@@ -77,18 +86,18 @@ router.get('/', (req, res) => {
     const userId = req.session.user.id;
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const q = String(req.query.q || '').toLowerCase().trim();
-    const rows = db.prepare(`SELECT p.id, p.author_id, p.title, p.body, p.topic, p.status, p.mod_reason, p.created_at, p.attachment_name,
+    const rows = db.prepare(`SELECT p.id, p.author_id, p.title, p.body, p.topic, p.status, p.mod_reason, p.created_at, p.attachment_name, p.link_url, p.pinned_at,
         u.full_name AS author_name, u.role AS author_role,
         (SELECT COUNT(*) FROM forum_likes WHERE post_id = p.id) AS likes,
         (SELECT COUNT(*) FROM forum_comments WHERE post_id = p.id) AS comments,
         EXISTS(SELECT 1 FROM forum_likes WHERE post_id = p.id AND user_id = ?) AS liked,
         EXISTS(SELECT 1 FROM forum_saves WHERE post_id = p.id AND user_id = ?) AS saved
         FROM forum_posts p JOIN users u ON u.id = p.author_id
-        WHERE p.status = 'visible' OR (p.author_id = ? AND p.status = 'hidden') ORDER BY p.id DESC`).all(userId, userId, userId)
+        WHERE p.status = 'visible' OR (p.author_id = ? AND p.status = 'hidden') ORDER BY (p.pinned_at IS NOT NULL AND p.status = 'visible') DESC, p.pinned_at DESC, p.id DESC`).all(userId, userId, userId)
         .filter(p => (req.query.filter !== 'mine' || p.author_id === userId) && (req.query.filter !== 'saved' || p.saved)
             && (!req.query.topic || p.topic === req.query.topic) && `${p.title} ${p.body} ${p.topic || ''}`.toLowerCase().includes(q));
     const topics = db.prepare("SELECT topic, COUNT(*) AS count FROM forum_posts WHERE status = 'visible' AND topic != '' GROUP BY topic ORDER BY count DESC").all();
-    res.json({ success: true, data: rows.slice((page - 1) * 4, page * 4).map(p => ({ ...p, mine: p.author_id === userId })), total: rows.length, page, topics });
+    res.json({ success: true, data: rows.slice((page - 1) * 4, page * 4).map(p => ({ ...p, mine: p.author_id === userId, pinned: Boolean(p.pinned_at) && p.status === 'visible' })), total: rows.length, page, topics, is_admin: req.session.user.role === 'admin' });
 });
 
 router.post('/', (req, res) => {
@@ -96,8 +105,10 @@ router.post('/', (req, res) => {
     if (!validText(title, 200) || !validText(body, 10000) || typeof topic !== 'string' || topic.length > 80) return fail(res, 400, 'Nhập tiêu đề và nội dung hợp lệ.');
     let attachment;
     try { attachment = parseAttachment(req.body.attachment); } catch (e) { return fail(res, 400, e.message); }
-    const result = db.prepare('INSERT INTO forum_posts (author_id, title, body, topic, attachment_name, attachment_data) VALUES (?, ?, ?, ?, ?, ?)')
-        .run(req.session.user.id, title.trim(), body.trim(), topic.trim(), attachment ? attachment.name : null, attachment ? attachment.bytes : null);
+    let link;
+    try { link = parseLink(req.body.link_url); } catch (e) { return fail(res, 400, e.message); }
+    const result = db.prepare('INSERT INTO forum_posts (author_id, title, body, topic, attachment_name, attachment_data, link_url) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        .run(req.session.user.id, title.trim(), body.trim(), topic.trim(), attachment ? attachment.name : null, attachment ? attachment.bytes : null, link);
     res.status(201).json({ success: true, id: result.lastInsertRowid });
 });
 
@@ -107,6 +118,16 @@ router.get('/:id/attachment', (req, res) => {
     if (p && p.status === 'deleted' && me.role !== 'admin') return fail(res, 404, 'Bài viết không còn tồn tại.');
     if (!p || !p.attachment_data || (p.status !== 'visible' && p.author_id !== me.id && me.role !== 'admin')) return fail(res, 404, 'Bài viết không có tệp đính kèm.');
     sendAttachment(res, p.attachment_name, p.attachment_data);
+});
+
+/* PUT /api/forum/:id/pin  { pinned: true|false } — chỉ quản trị viên. Bài ghim luôn nằm đầu danh sách. */
+router.put('/:id/pin', checkRole('admin'), (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) return fail(res, 400, 'Mã bài viết không hợp lệ.');
+    if (typeof req.body.pinned !== 'boolean') return fail(res, 400, 'Trạng thái không hợp lệ.');
+    if (!visible(id)) return fail(res, 404, 'Chỉ ghim được bài viết đang hiển thị.');
+    db.prepare(`UPDATE forum_posts SET pinned_at = ${req.body.pinned ? 'CURRENT_TIMESTAMP' : 'NULL'} WHERE id = ?`).run(id);
+    res.json({ success: true });
 });
 
 for (const action of ['like', 'save']) {

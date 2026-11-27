@@ -18,6 +18,18 @@
     document.querySelectorAll('[data-format]').forEach(b => b.addEventListener('click', () => { format = b.dataset.format; document.querySelectorAll('[data-format]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); refresh(); }));
     $('material-search').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(refresh, 250); });
     $('materials-more').addEventListener('click', async () => { $('materials-more').disabled = true; page++; try { await load(true); } catch (e) { page--; T.message(e.message, true); } finally { $('materials-more').disabled = false; } });
+    $('materials-list').addEventListener('click', e => {
+        const d = e.target.closest('[data-delete-material]'); if (!d) return;
+        const doc = docs.find(m => m.id === Number(d.dataset.deleteMaterial)); if (!doc) return;
+        Dialog.open({ title: 'Xóa tài liệu này?', subtitle: doc.title,
+            text: 'Tài liệu sẽ bị gỡ khỏi hệ thống, học sinh và giáo viên khác không còn xem hay tải được. Bạn không thể hoàn tác thao tác này.', size: 'md',
+            cancelLabel: 'Giữ lại tài liệu', submit: { label: 'Xóa tài liệu', variant: 'danger' },
+            onSubmit: async () => {
+                await T.request(`/api/materials/${doc.id}`, 'DELETE');
+                T.message('Đã xóa tài liệu.');
+                refresh();
+            } });
+    });
     $('materials-list').addEventListener('click', async e => {
         const b = e.target.closest('[data-save]'); if (!b) return;
         b.disabled = true;

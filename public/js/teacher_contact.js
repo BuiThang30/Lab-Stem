@@ -6,7 +6,7 @@
         <p>${m.phone ? `Điện thoại: <a href="tel:${esc(m.phone)}">${esc(m.phone)}</a>` : 'Điện thoại: chưa cập nhật'}</p>
         <p>${m.email ? `Email: <a href="mailto:${esc(m.email)}">${esc(m.email)}</a>` : 'Email: chưa cập nhật'}</p></div>`;
     const historyCard = h => `<article class="card"><span class="teacher-badge format">${esc(h.topic_label)}</span>
-        <h3>${esc(h.subject)}</h3><small>${fmtDateTime(h.created_at)}</small><p>${esc(h.message)}</p></article>`;
+        <h3>${esc(h.subject)}</h3><small>${fmtDateTime(h.created_at)}</small><p>${esc(h.message)}</p>${h.reply ? `<div class="contact-reply"><strong>Phản hồi từ quản lý phòng</strong><small>${fmtDateTime(h.replied_at)}</small><p>${esc(h.reply)}</p></div>` : '<small class="contact-pending">Chưa có phản hồi</small>'}</article>`;
     async function load() {
         const r = await T.request(API);
         $('managers-list').innerHTML = r.managers.map(managerCard).join('') || T.empty('Chưa có thông tin quản lý.');

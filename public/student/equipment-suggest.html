@@ -31,9 +31,6 @@
         </div>
 
         <section class="card suggest-form" aria-label="Ý tưởng dự án">
-            <label class="field" for="session-select">Báo lớp đến học phòng STEM (không bắt buộc)
-                <select id="session-select"><option value="">Không chọn buổi học</option></select>
-            </label>
             <label class="field" for="idea-input">Bạn muốn làm gì?
                 <textarea id="idea-input" rows="5" maxlength="300" placeholder="Ví dụ: Xe tự hành tránh vật cản cho bài thực hành Arduino."></textarea>
             </label>
@@ -49,21 +46,27 @@
                     <p>Kiểm tra lại số lượng, tính tương thích và trao đổi với giáo viên trước khi gửi yêu cầu.</p>
                 </div>
             </div>
-            <div class="borrow-table suggest-table" id="suggest-table" role="table" aria-label="Thiết bị gợi ý">
-                <div class="suggest-row head" role="row">
-                    <span role="columnheader">Thiết bị</span>
-                    <span role="columnheader">Vai trò trong dự án</span>
-                    <span role="columnheader">Số lượng gợi ý</span>
-                    <span role="columnheader">Khả dụng</span>
+            <p class="teacher-empty" id="suggest-empty" hidden></p>
+            <section class="sg-section" id="suggest-table" aria-label="Thiết bị gợi ý trong kho">
+                <div class="sg-head">
+                    <h2>Thiết bị trong kho phù hợp</h2>
+                    <span class="sg-count" id="suggest-count"></span>
                 </div>
-                <div id="suggest-rows"></div>
-            </div>
-            <section id="outside-box" hidden aria-label="Vật tư cần tự tìm ngoài kho">
-                <h2>Cần tự tìm ngoài kho</h2>
-                <p>Kho phòng STEM không có hoặc đã hết các món này. Bạn tự chuẩn bị trước buổi học.</p>
-                <ul id="outside-list"></ul>
+                <div class="sg-list" id="suggest-rows"></div>
             </section>
-            <div><button type="button" class="btn-primary" id="suggest-use">Dùng gợi ý để tạo phiếu</button></div>
+            <section class="sg-section sg-outside" id="outside-box" hidden aria-label="Vật tư cần bổ sung">
+                <div class="sg-head">
+                    <h2>Cần bổ sung ngoài kho</h2>
+                    <span class="sg-count" id="outside-count"></span>
+                </div>
+                <p class="sg-lead">Kho phòng STEM chưa có hoặc đã hết các món này. Bạn có thể báo giáo viên quản lý bổ sung, hoặc tự chuẩn bị trước buổi học.</p>
+                <ul class="sg-list" id="outside-list"></ul>
+                <div class="sg-outside-actions">
+                    <button type="button" class="btn-secondary" id="outside-report">Báo giáo viên bổ sung</button>
+                    <p id="outside-report-msg" role="status" hidden></p>
+                </div>
+            </section>
+            <div class="sg-actions" id="suggest-actions"><button type="button" class="btn-primary" id="suggest-use">Dùng gợi ý để tạo phiếu</button></div>
         </div>
     </div>
     <script src="/js/components/app-shell.js"></script>

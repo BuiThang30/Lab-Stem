@@ -7,6 +7,7 @@ const router = express.Router();
 const db = require('../db/database');
 const { isAuthenticated, checkRole } = require('../middlewares/auth');
 const { formatCode } = require('../db/notify');
+const { deliver, enabled: mailEnabled, layout, absUrl } = require('../services/mailer');
 const { CLASSES, CLASS_MESSAGE, normalizeClass } = require('../db/classes');
 
 // Chỉ Admin quản lý tài khoản
@@ -399,7 +400,7 @@ router.put('/:id', (req, res) => {
 });
 
 /* ---------- POST /api/admin/accounts/:id/reset-password  { method: generate|manual|email, password } ---------- */
-router.post('/:id/reset-password', (req, res) => {
+router.post('/:id/reset-password', async (req, res) => {
     try {
         const id = idOf(req);
         if (!id) return fail(res, 400, 'Yêu cầu không hợp lệ');
@@ -407,7 +408,20 @@ router.post('/:id/reset-password', (req, res) => {
         if (!u) return fail(res, 404, 'Không tìm thấy tài khoản.');
 
         const method = String((req.body || {}).method || 'generate');
-        if (method === 'email') return fail(res, 400, 'Hệ thống chưa cấu hình gửi email. Chọn cách khác để cấp lại mật khẩu.', 'EMAIL_UNAVAILABLE');
+        if (method === 'email') {
+            // Gửi mật khẩu tạm qua kênh email hệ thống. Chỉ đổi mật khẩu sau khi thư gửi thành công, tránh người dùng bị khóa mà không nhận được mật khẩu.
+            if (!mailEnabled('system')) return fail(res, 400, 'Hệ thống chưa cấu hình gửi email. Chọn cách khác để cấp lại mật khẩu.', 'EMAIL_UNAVAILABLE');
+            if (!u.email) return fail(res, 400, 'Tài khoản này chưa có email. Hãy cập nhật email hoặc chọn cách khác để cấp lại mật khẩu.', 'EMAIL_UNAVAILABLE');
+            const temp = genPassword();
+            const url = absUrl('/login');
+            const sent = await deliver({ channel: 'system', to: u.email, subject: 'Mật khẩu tạm thời mới cho tài khoản STEM Lab',
+                text: `Xin chào ${u.full_name},\n\nQuản lý phòng STEM đã cấp lại mật khẩu cho tài khoản của bạn.\nTên đăng nhập: ${u.username}\nMật khẩu tạm thời: ${temp}\n\nBạn phải đổi mật khẩu ở lần đăng nhập đầu tiên. Mật khẩu cũ không còn dùng được.${url ? '\n\nĐăng nhập: ' + url : ''}`,
+                html: layout({ heading: 'Mật khẩu tạm thời mới', paragraphs: [`Xin chào ${u.full_name},`, `Quản lý phòng STEM đã cấp lại mật khẩu cho tài khoản của bạn.\nTên đăng nhập: ${u.username}`, 'Mật khẩu tạm thời:'],
+                    code: temp, button: url ? { url, label: 'Đăng nhập' } : null }) });
+            if (!sent.ok) return fail(res, 502, 'Không gửi được email. Mật khẩu chưa bị thay đổi; hãy kiểm tra địa chỉ email của tài khoản hoặc chọn cách khác.', 'EMAIL_FAILED');
+            db.prepare('UPDATE users SET password = ?, must_change_password = 1 WHERE id = ?').run(bcrypt.hashSync(temp, 10), id);
+            return res.status(200).json({ success: true, data: {} });
+        }
 
         let password;
         if (method === 'manual') {

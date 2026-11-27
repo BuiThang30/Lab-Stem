@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tin tức - Quản trị viên</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/notification.css">
+    <link rel="stylesheet" href="/css/components/dialog.css">
+    <link rel="stylesheet" href="/css/requests.css">
+    <link rel="stylesheet" href="/css/handoffs.css">
+    <link rel="stylesheet" href="/css/inventory.css">
+</head>
+<body>
+    <div id="app-shell" data-role="admin" data-active="news" data-title="Tin tức">
+
+        <header class="page-head">
+            <div class="page-head-row">
+                <div class="page-head-title">
+                    <h1>Tin tức truyền thông</h1>
+                    <p>Đăng thông báo, sự kiện và hoạt động để giáo viên và học sinh theo dõi trong mục Tin tức.</p>
+                </div>
+            </div>
+        </header>
+
+        <div class="detail-grid">
+            <form class="card inv-form" id="news-form" novalidate>
+                <h2 id="form-title">Đăng tin mới</h2>
+                <label class="field"><span>Tiêu đề *</span>
+                    <input type="text" id="f-title" maxlength="200" placeholder="Nhập tiêu đề" autocomplete="off"></label>
+                <label class="field"><span>Chuyên mục *</span>
+                    <select id="f-category"></select></label>
+                <label class="field"><span>Tóm tắt ngắn</span>
+                    <input type="text" id="f-summary" maxlength="300" placeholder="Một câu giới thiệu (không bắt buộc)" autocomplete="off"></label>
+                <label class="field"><span>Nội dung *</span>
+                    <textarea id="f-body" maxlength="10000" rows="8" placeholder="Nhập nội dung tin"></textarea></label>
+                <label class="field"><span>Liên kết đính kèm</span>
+                    <input type="url" id="f-url" maxlength="2000" placeholder="https://… (không bắt buộc)" autocomplete="off"></label>
+                <label class="choice"><input type="checkbox" id="f-pinned"><span>Ghim tin lên đầu</span></label>
+                <label class="choice" id="wrap-notify"><input type="checkbox" id="f-notify"><span>Gửi thông báo tới mọi giáo viên và học sinh</span></label>
+                <label class="choice" id="wrap-email"><input type="checkbox" id="f-email"><span>Gửi kèm email</span></label>
+
+                <div class="form-error" id="f-error" role="alert" hidden></div>
+                <div class="card-actions">
+                    <button type="submit" class="btn-primary" id="btn-save">Đăng tin</button>
+                    <button type="button" class="btn-secondary" id="btn-cancel" hidden>Hủy sửa</button>
+                </div>
+            </form>
+
+            <aside class="card inv-side">
+                <h2>Hiển thị cho ai?</h2>
+                <p>Tất cả tài khoản giáo viên và học sinh đều xem được tin trong mục Tin tức.</p>
+                <p class="small">Chỉ quản trị viên được đăng, sửa, ghim hoặc xóa tin. Liên kết chỉ nhận địa chỉ http/https. Thông báo chỉ gửi một lần khi đăng tin mới.</p>
+            </aside>
+        </div>
+
+        <section class="card imp-table-card">
+            <div class="imp-scroll">
+                <table class="imp-table">
+                    <thead><tr><th>Chuyên mục</th><th>Tin</th><th>Ngày đăng</th><th>Thao tác</th></tr></thead>
+                    <tbody id="news-body"></tbody>
+                </table>
+            </div>
+            <nav class="pager" id="pager" aria-label="Phân trang" hidden></nav>
+        </section>
+
+    </div>
+
+    <script src="/js/components/app-shell.js"></script>
+    <script src="/js/request_utils.js"></script>
+    <script src="/js/admin_news.js"></script>
+</body>
+</html>

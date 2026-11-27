@@ -23,7 +23,7 @@ const initials = (name) => {
 /* Mỗi dòng = 1 bài viết kèm số liệu báo cáo ĐANG MỞ.
    "Cần xem xét" = bài đang hiển thị và còn ít nhất 1 báo cáo chưa xử lý. */
 const BASE = `
-    SELECT p.id, p.author_id, p.title, p.body, p.topic, p.status, p.mod_reason, p.moderated_by, p.moderated_at, p.created_at,
+    SELECT p.id, p.author_id, p.title, p.body, p.topic, p.status, p.mod_reason, p.moderated_by, p.moderated_at, p.created_at, p.link_url, p.pinned_at,
            u.full_name AS author_name, u.role AS author_role,
            (SELECT COUNT(*) FROM forum_likes    WHERE post_id = p.id) AS likes,
            (SELECT COUNT(*) FROM forum_comments WHERE post_id = p.id) AS comments,
@@ -45,6 +45,8 @@ const toItem = (r) => ({
     title: r.title,
     body: r.body.length > 600 ? r.body.slice(0, 600).trimEnd() + '…' : r.body,
     topic: r.topic || '',
+    link_url: r.link_url || '',
+    pinned: Boolean(r.pinned_at),
     status: r.status,
     author: r.author_name,
     initials: initials(r.author_name),

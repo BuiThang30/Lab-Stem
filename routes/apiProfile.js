@@ -7,16 +7,17 @@ const { isAuthenticated } = require('../middlewares/auth');
 router.use(isAuthenticated);
 
 router.get('/notifications', (req, res) => {
-    const row = db.prepare('SELECT requests, schedule, reminders FROM notification_preferences WHERE user_id = ?').get(req.session.user.id);
-    res.json({ success: true, data: row || { requests: 1, schedule: 1, reminders: 1 } });
+    const row = db.prepare('SELECT requests, schedule, reminders, email FROM notification_preferences WHERE user_id = ?').get(req.session.user.id);
+    res.json({ success: true, data: row || { requests: 1, schedule: 1, reminders: 1, email: 1 } });
 });
 
 router.put('/notifications', (req, res) => {
     const { requests, schedule, reminders } = req.body;
-    if ([requests, schedule, reminders].some(v => typeof v !== 'boolean')) return res.status(400).json({ success: false, message: 'Tùy chọn thông báo không hợp lệ.' });
-    db.prepare(`INSERT INTO notification_preferences (user_id, requests, schedule, reminders) VALUES (?, ?, ?, ?)
-        ON CONFLICT(user_id) DO UPDATE SET requests = excluded.requests, schedule = excluded.schedule, reminders = excluded.reminders`)
-        .run(req.session.user.id, Number(requests), Number(schedule), Number(reminders));
+    const email = req.body.email === undefined ? true : req.body.email;   // client cũ không gửi trường email: giữ mặc định bật
+    if ([requests, schedule, reminders, email].some(v => typeof v !== 'boolean')) return res.status(400).json({ success: false, message: 'Tùy chọn thông báo không hợp lệ.' });
+    db.prepare(`INSERT INTO notification_preferences (user_id, requests, schedule, reminders, email) VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(user_id) DO UPDATE SET requests = excluded.requests, schedule = excluded.schedule, reminders = excluded.reminders, email = excluded.email`)
+        .run(req.session.user.id, Number(requests), Number(schedule), Number(reminders), Number(email));
     res.json({ success: true });
 });
 
@@ -102,7 +103,7 @@ router.put('/password', (req, res) => {
             return fail(res, 400, 'Mật khẩu mới phải khác mật khẩu hiện tại.');
         }
 
-        db.prepare('UPDATE users SET password = ? WHERE id = ?')
+        db.prepare('UPDATE users SET password = ?, must_change_password = 0 WHERE id = ?')
             .run(bcrypt.hashSync(new_password, 10), req.session.user.id);
 
         res.status(200).json({ success: true });

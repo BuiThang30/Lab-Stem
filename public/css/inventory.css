@@ -117,3 +117,9 @@ a.btn-primary.as-link, a.btn-secondary.as-link { display: inline-block; text-ali
 .inv-form .imp-bar .btn-primary { align-self: auto; }
 .imp-year-select { max-width: 220px; }
 @media (max-width: 720px) { .imp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Nút tải / đổi / xóa ảnh minh họa trên trang chi tiết thiết bị */
+.inv-img-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-8); }
+.inv-img-remove { color: var(--status-error-text, #b42318); }
+.inv-img-msg { font-size: 12px; line-height: 18px; color: var(--text-secondary); text-align: center; }
+.inv-img-msg.is-error { color: var(--status-error-text, #b42318); }

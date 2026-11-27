@@ -4,7 +4,7 @@ const db = require('../db/database');
 const { checkRole } = require('../middlewares/auth');
 const { notifyAdmins, formatCode, safe } = require('../db/notify');
 const { parseAttachment } = require('../db/attachment');
-const { suggestEquipment, AiUnavailable } = require('../services/gemini');
+const { suggestEquipment, fallbackSuggest, AiUnavailable } = require('../services/gemini');
 
 router.use(checkRole('student'));
 
@@ -146,10 +146,12 @@ router.post('/equipment/suggest', async (req, res) => {
         suggestBusy.set(uid, Date.now());
         const inventory = db.prepare(`SELECT id, code, name, category, description, specs, available_quantity AS available
             FROM equipment WHERE status NOT IN (${BLOCKED.map(() => '?').join(',')}) ORDER BY name`).all(...BLOCKED);
-        const out = await suggestEquipment(idea, inventory, lesson);
+        let out, fallback = false;
+        try { out = await suggestEquipment(idea, inventory, lesson); }
+        catch (e) { if (!(e instanceof AiUnavailable)) throw e; out = fallbackSuggest(idea, inventory); fallback = true; } // AI chưa bật / lỗi: gợi ý theo quy tắc
         const byId = new Map(db.prepare('SELECT id, code, name, status, available_quantity FROM equipment').all().map(e => [e.id, e]));
         const items = out.items.map(i => ({ ...byId.get(i.id), role: i.role, qty: i.qty }));
-        res.json({ success: true, summary: out.summary, items, outside: out.outside,
+        res.json({ success: true, fallback, summary: out.summary, items, outside: out.outside,
             session: session && { id: session.id, lesson_name: session.lesson_name, usage_date: session.usage_date } });
     } catch (error) {
         if (error instanceof AiUnavailable) return fail(res, 503, 'Trợ lý AI chưa sẵn sàng lúc này. Bạn có thể tìm thiết bị thủ công trong danh sách kho.');
@@ -362,7 +364,7 @@ const clean = (v, max) => { const t = typeof v === 'string' ? v.trim() : ''; ret
 router.get('/contact', (req, res) => {
     try {
         const managers = db.prepare("SELECT id, full_name, email, phone FROM users WHERE role = 'admin' ORDER BY id").all();
-        const history = db.prepare('SELECT id, topic, subject, message, created_at FROM contact_messages WHERE user_id = ? ORDER BY id DESC LIMIT 20')
+        const history = db.prepare('SELECT id, topic, subject, message, created_at, reply, replied_at FROM contact_messages WHERE user_id = ? ORDER BY id DESC LIMIT 20')
             .all(req.session.user.id).map(m => ({ ...m, topic_label: CONTACT_TOPICS[m.topic] || m.topic }));
         res.json({ success: true, managers, topics: CONTACT_TOPICS, history });
     } catch (e) { res.status(500).json({ success: false, message: 'Lỗi Server' }); }

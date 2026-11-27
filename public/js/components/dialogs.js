@@ -31,7 +31,7 @@
  *
  *  Dùng chung cho học sinh / giáo viên (có thể đính kèm tệp PDF, Word, Excel, PowerPoint ≤ 5 MB):
  *  Dialogs.reportIssue({ ticketCode, items:[{value,label,max}], onSubmit })   Báo sự cố thiết bị → values.equipment_id / quantity / note / attachment
- *  Dialogs.writePost({ topics, onSubmit })                        Viết bài trên diễn đàn   → values.topic / title / body / attachment
+ *  Dialogs.writePost({ topics, onSubmit })                        Viết bài trên diễn đàn   → values.topic / title / body / link_url / attachment
  *  Dialogs.cancelLoan({ ticketCode, purpose, onSubmit })           Hủy yêu cầu mượn?       → values.reason (không bắt buộc)
  *  Dialogs.requestSent({ ticketCode, onView, onClose })            Đã gửi yêu cầu mượn (chờ duyệt) · nút "Xem phiếu vừa gửi"
  *  Dialogs.saved({ title, text, onClose })                         Đã lưu thông tin (chỉ có nút Đóng)
@@ -461,6 +461,7 @@
             { type: 'select', name: 'topic', label: 'Chủ đề', required: true, options: topics.map((t) => ({ value: t, label: t })) },
             { type: 'text', name: 'title', label: 'Tiêu đề', placeholder: 'Nhập tiêu đề', required: true, maxlength: 200 },
             { type: 'textarea', name: 'body', label: 'Nội dung', placeholder: 'Nhập nội dung', required: true, maxlength: 10000, rows: 6 },
+            { type: 'url', name: 'link_url', label: 'Liên kết đính kèm (không bắt buộc)', placeholder: 'https://…', maxlength: 2000 },
             attachmentField(),
             { type: 'note', text: 'Đăng bài với nội dung rõ ràng, tôn trọng cộng đồng và không chia sẻ thông tin cá nhân.', small: true }
         ],

@@ -317,6 +317,8 @@ db.exec(`
 `);
 addCol('forum_posts', 'attachment_name', 'TEXT');           // tệp đính kèm bài viết
 addCol('forum_posts', 'attachment_data', 'BLOB');
+addCol('forum_posts', 'link_url', 'TEXT');                  // liên kết đính kèm bài viết (http/https)
+addCol('forum_posts', 'pinned_at', 'DATETIME');             // thời điểm quản trị viên ghim bài (NULL = không ghim)
 db.exec("CREATE INDEX IF NOT EXISTS idx_forum_reports_post ON forum_reports(post_id, status)");
 db.exec("CREATE INDEX IF NOT EXISTS idx_forum_posts_status ON forum_posts(status, created_at)");
 
@@ -379,6 +381,7 @@ db.exec(`CREATE TABLE IF NOT EXISTS notification_preferences (
     schedule INTEGER NOT NULL DEFAULT 1,
     reminders INTEGER NOT NULL DEFAULT 1
 )`);
+addCol('notification_preferences', 'email', 'INTEGER NOT NULL DEFAULT 1'); // 1 = nhận thêm thông báo qua email
 
 // =====================================================================================
 //  ĐỒNG BỘ VỚI THIẾT KẾ FIGMA "STEM Lab" (v2) — mọi bước đều an toàn khi chạy lại nhiều lần
@@ -563,6 +566,10 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_contact_user ON contact_messages(user_id, id);
 `);
+// Quản lý trả lời tin liên hệ (người gửi nhận thông báo + email)
+addCol('contact_messages', 'reply', 'TEXT');
+addCol('contact_messages', 'replied_at', 'DATETIME');
+addCol('contact_messages', 'replied_by', 'INTEGER');
 // Thông báo "Liên hệ" cũ (tạo trước khi có popup) chưa có liên kết tới tin nhắn: gắn lại theo tiêu đề + thời điểm gửi
 db.exec(`
   UPDATE notifications SET link = 'contact:' || (

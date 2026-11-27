@@ -30,7 +30,8 @@ router.get('/', (req, res) => {
         (req.query.filter !== 'mine' || m.author_id === userId) && (req.query.filter !== 'saved' || m.saved)
         && (!req.query.format || m.format === req.query.format)
         && `${m.title} ${m.description || ''} ${m.lesson_name || ''}`.toLowerCase().includes(q));
-    res.json({ success: true, data: rows.slice((page - 1) * 6, page * 6), total: rows.length, page });
+    const canDelete = m => req.session.user.role === 'admin' || m.author_id === userId; // tác giả hoặc quản trị viên
+    res.json({ success: true, data: rows.slice((page - 1) * 6, page * 6).map(m => ({ ...m, mine: canDelete(m) })), total: rows.length, page });
 });
 
 /* Liên kết hợp lệ: chỉ http/https (chặn javascript:, data:...), tối đa 2000 ký tự. Trả về URL chuẩn hoá hoặc null. */
@@ -86,7 +87,7 @@ router.get('/:id', (req, res) => {
         EXISTS(SELECT 1 FROM material_saves s WHERE s.material_id = m.id AND s.user_id = ?) AS saved
         ${FROM_SQL} WHERE m.id = ? AND ${scope.sql}`).get(req.session.user.id, Number(req.params.id), ...scope.args);
     if (!doc) return fail(res, 404, 'Không tìm thấy tài liệu.');
-    res.json({ success: true, data: doc });
+    res.json({ success: true, data: { ...doc, mine: req.session.user.role === 'admin' || doc.author_id === req.session.user.id } });
 });
 
 function visibleDoc(req, cols) {
@@ -114,6 +115,22 @@ router.put('/:id/save', (req, res) => {
     if (!visibleDoc(req, 'm.id')) return fail(res, 404, 'Không tìm thấy tài liệu.');
     if (req.body.saved) db.prepare('INSERT OR IGNORE INTO material_saves VALUES (?, ?)').run(id, req.session.user.id);
     else db.prepare('DELETE FROM material_saves WHERE material_id = ? AND user_id = ?').run(id, req.session.user.id);
+    res.json({ success: true });
+});
+
+/* DELETE /api/materials/:id — tác giả (giáo viên) hoặc quản trị viên xóa tài liệu.
+ * Gỡ luôn lượt lưu của người dùng và bỏ liên kết khỏi buổi học/yêu cầu đang đính kèm tài liệu này. */
+router.delete('/:id', checkRole('teacher'), (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) return fail(res, 400, 'Mã tài liệu không hợp lệ.');
+    const doc = db.prepare('SELECT id, author_id FROM materials WHERE id = ?').get(id);
+    if (!doc) return fail(res, 404, 'Không tìm thấy tài liệu (có thể đã bị xóa).');
+    if (req.session.user.role !== 'admin' && doc.author_id !== req.session.user.id) return fail(res, 403, 'Bạn chỉ xóa được tài liệu do chính mình đăng.');
+    db.transaction(() => {
+        db.prepare('DELETE FROM material_saves WHERE material_id = ?').run(id);
+        db.prepare('UPDATE room_bookings SET material_id = NULL WHERE material_id = ?').run(id);
+        db.prepare('DELETE FROM materials WHERE id = ?').run(id);
+    })();
     res.json({ success: true });
 });
 

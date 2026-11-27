@@ -394,4 +394,44 @@ router.put('/:id', (req, res) => {
     }
 });
 
+/* Xóa tệp ảnh cũ trên đĩa — chỉ khi đường dẫn đúng dạng do hệ thống tự lưu (chặn đường dẫn lạ) */
+function removeImageFile(url) {
+    const m = /^\/uploads\/equipment\/([a-f0-9]+\.(?:png|jpg))$/.exec(String(url || ''));
+    if (m) fs.unlink(path.join(UPLOAD_DIR, m[1]), () => {});
+}
+
+/* ---------- PUT /api/inventory/:id/image  { image: dataURL } — tải lên / thay ảnh minh họa của thiết bị ---------- */
+router.put('/:id/image', (req, res) => {
+    try {
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id) || id <= 0) return fail(res, 400, 'Yêu cầu không hợp lệ');
+        const row = db.prepare('SELECT image FROM equipment WHERE id = ?').get(id);
+        if (!row) return fail(res, 404, 'Không tìm thấy thiết bị');
+        const saved = saveImage(req.body && req.body.image);
+        if (saved.error) return fail(res, 400, saved.error);
+        try {
+            db.prepare('UPDATE equipment SET image = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(saved.url, id);
+        } catch (e) { fs.unlink(saved.file, () => {}); throw e; }   // không để lại ảnh mồ côi khi lưu DB thất bại
+        removeImageFile(row.image);
+        res.status(200).json({ success: true, image: saved.url });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+});
+
+/* ---------- DELETE /api/inventory/:id/image — gỡ ảnh minh họa ---------- */
+router.delete('/:id/image', (req, res) => {
+    try {
+        const id = Number(req.params.id);
+        if (!Number.isInteger(id) || id <= 0) return fail(res, 400, 'Yêu cầu không hợp lệ');
+        const row = db.prepare('SELECT image FROM equipment WHERE id = ?').get(id);
+        if (!row) return fail(res, 404, 'Không tìm thấy thiết bị');
+        db.prepare('UPDATE equipment SET image = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(id);
+        removeImageFile(row.image);
+        res.status(200).json({ success: true });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+});
+
 module.exports = router;

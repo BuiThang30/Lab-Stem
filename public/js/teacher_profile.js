@@ -6,14 +6,20 @@
         const u = profile.data;
         $('profile-role').textContent = u.role_label;
         $('profile-name').textContent = $('pf-name').value = u.full_name;
-        $('profile-avatar').textContent = u.full_name.trim().charAt(0);
+        const avatar = $('profile-avatar');
+        avatar.textContent = u.full_name.trim().charAt(0);
+        if (u.id_photo) { // ảnh thẻ do nhà trường quản lý; lỗi tải thì giữ chữ cái đầu
+            const img = new Image(); img.alt = '';
+            img.onload = () => avatar.replaceChildren(img);
+            img.src = u.id_photo;
+        }
         $('profile-username').textContent = 'Tài khoản: ' + u.username;
         $('pf-role').value = u.role_label; $('pf-email').value = u.email || ''; $('pf-phone').value = u.phone || '';
         const start = T.monday(summary.today), end = T.addDays(start, 6);
         $('profile-lessons').textContent = summary.bookings.filter(b => b.usage_date >= start && b.usage_date <= end && b.is_class_schedule && b.status !== 'pending').length;
         $('profile-materials').textContent = materials.total;
         $('profile-reviews').textContent = summary.reviews.length;
-        for (const key of ['requests', 'schedule', 'reminders']) $('pref-' + key).checked = Boolean(prefs.data[key]);
+        for (const key of ['requests', 'schedule', 'reminders', 'email']) $('pref-' + key).checked = Boolean(prefs.data[key]);
         $('pf-save').disabled = false; $('pref-save').disabled = false;
     }
     async function submit(form, errorId, buttonId, action) {
@@ -34,7 +40,7 @@
     });
     $('preferences-form').addEventListener('submit', e => {
         e.preventDefault(); submit(e.target, 'pref-error', 'pref-save', async () => {
-            await T.request('/api/profile/notifications', 'PUT', Object.fromEntries(['requests', 'schedule', 'reminders'].map(key => [key, $('pref-' + key).checked])));
+            await T.request('/api/profile/notifications', 'PUT', Object.fromEntries(['requests', 'schedule', 'reminders', 'email'].map(key => [key, $('pref-' + key).checked])));
             T.message('Đã lưu tùy chọn thông báo.');
         });
     });

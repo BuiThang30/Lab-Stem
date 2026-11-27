@@ -19,6 +19,8 @@
  */
 (function () {
     'use strict';
+    // Trang tin tức bên ngoài: mục "Tin tức" ở thanh bên mở trang này trong tab mới
+    const NEWS_URL = 'https://newsstem.pcv.io.vn';
 
     const root = document.getElementById('app-shell');
     if (!root) return;
@@ -59,6 +61,7 @@
                 { key: 'issues',     href: '/admin/issues',     label: 'Sự cố & bảo dưỡng',  icon: 'sliders' },
                 { key: 'accounts',   href: '/admin/accounts',   label: 'Tài khoản',          icon: 'info' },
                 { key: 'moderation', href: '/admin/moderation', label: 'Kiểm duyệt',         icon: 'chat' },
+                { key: 'news',       href: NEWS_URL,           label: 'Tin tức',            icon: 'report', external: true },
                 { key: 'forum-resources', href: '/admin/forum-resources', label: 'Tài liệu diễn đàn', icon: 'report' },
                 { key: 'reports',    href: '/admin/reports',    label: 'Báo cáo',            icon: 'report' }
             ],
@@ -73,6 +76,7 @@
                 { key: 'equipment', href: '/teacher/equipment', label: 'Thiết bị', icon: 'box' },
                 { key: 'materials', href: '/teacher/materials', label: 'Tài liệu', icon: 'report' },
                 { key: 'reviews', href: '/teacher/reviews', label: 'Nhận xét buổi học', icon: 'check' },
+                { key: 'news', href: NEWS_URL, label: 'Tin tức', icon: 'report', external: true },
                 { key: 'forum', href: '/teacher/forum', label: 'Diễn đàn', icon: 'chat' },
                 { key: 'contact', href: '/teacher/contact', label: 'Liên hệ quản lý phòng', icon: 'user' }
             ],
@@ -87,6 +91,7 @@
                 { key: 'borrows', href: '/student/borrows', label: 'Phiếu mượn', icon: 'report' },
                 { key: 'schedule', href: '/student/schedule', label: 'Lịch học', icon: 'calendar' },
                 { key: 'materials', href: '/student/materials', label: 'Tài liệu', icon: 'report' },
+                { key: 'news', href: NEWS_URL, label: 'Tin tức', icon: 'report', external: true },
                 { key: 'forum', href: '/student/forum', label: 'Diễn đàn', icon: 'chat' },
                 { key: 'contact', href: '/student/contact', label: 'Liên hệ quản lý phòng', icon: 'user' }
             ],
@@ -108,7 +113,7 @@
     root.classList.add('admin-layout');
 
     const navHTML = cfg.items.map(it => `
-        <a class="nav-item${it.key === activeKey ? ' active' : ''}" href="${it.href}"${it.key === activeKey ? ' aria-current="page"' : ''}>
+        <a class="nav-item${it.key === activeKey ? ' active' : ''}" href="${it.href}"${it.external ? ' target="_blank" rel="noopener noreferrer"' : ''}${it.key === activeKey ? ' aria-current="page"' : ''}>
             ${svg(ICONS[it.icon])}<span>${it.label.replace(/&/g, '&amp;')}</span>
         </a>`).join('');
 
@@ -260,6 +265,50 @@
         }
     });
 
+    /* ---------- Bắt buộc đổi mật khẩu (tài khoản mới / admin vừa cấp lại) ---------- */
+    function forcePasswordChange() {
+        const css = document.createElement('style');
+        css.textContent = `
+        .fpc-ov{position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.65);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+        .fpc-box{background:#fff;color:#111827;border-radius:14px;max-width:420px;width:100%;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,.3);font-family:inherit}
+        .fpc-box h2{margin:0 0 6px;font-size:18px}.fpc-box p{margin:0 0 16px;font-size:14px;color:#4b5563;line-height:20px}
+        .fpc-box label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
+        .fpc-box input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:14px}
+        .fpc-err{color:#b42318;font-size:13px;margin-top:10px}
+        .fpc-act{display:flex;gap:8px;margin-top:18px}.fpc-act button{flex:1;padding:10px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid #d1d5db;background:#fff}
+        .fpc-act .fpc-ok{background:#4f46e5;border-color:#4f46e5;color:#fff}.fpc-act button:disabled{opacity:.6;cursor:wait}`;
+        document.head.appendChild(css);
+        const ov = document.createElement('div');
+        ov.className = 'fpc-ov';
+        ov.innerHTML = `<form class="fpc-box" role="dialog" aria-modal="true" aria-labelledby="fpc-t">
+            <h2 id="fpc-t">Đổi mật khẩu để tiếp tục</h2>
+            <p>Mật khẩu của bạn do quản trị viên cấp. Vì an toàn, hãy đặt mật khẩu mới của riêng bạn trước khi sử dụng hệ thống.</p>
+            <label for="fpc-cur">Mật khẩu hiện tại (mật khẩu được cấp)</label><input id="fpc-cur" type="password" autocomplete="current-password" required>
+            <label for="fpc-new">Mật khẩu mới</label><input id="fpc-new" type="password" autocomplete="new-password" placeholder="Tối thiểu 8 ký tự" required>
+            <label for="fpc-cf">Nhập lại mật khẩu mới</label><input id="fpc-cf" type="password" autocomplete="new-password" required>
+            <div class="fpc-err" id="fpc-err" role="alert" hidden></div>
+            <div class="fpc-act"><button type="button" id="fpc-out">Đăng xuất</button><button type="submit" class="fpc-ok" id="fpc-go">Đổi mật khẩu</button></div>
+        </form>`;
+        document.body.appendChild(ov);
+        const $ = id => ov.querySelector('#' + id);
+        const err = m => { $('fpc-err').textContent = m; $('fpc-err').hidden = !m; };
+        $('fpc-cur').focus();
+        $('fpc-out').addEventListener('click', () => fetch('/api/auth/logout', { method: 'POST' }).finally(() => { window.location.href = '/login'; }));
+        ov.querySelector('form').addEventListener('submit', async e => {
+            e.preventDefault(); err('');
+            const body = { current_password: $('fpc-cur').value, new_password: $('fpc-new').value, confirm_password: $('fpc-cf').value };
+            if (body.new_password.length < 8) return err('Mật khẩu mới phải có ít nhất 8 ký tự.');
+            if (body.new_password !== body.confirm_password) return err('Mật khẩu nhập lại không khớp.');
+            $('fpc-go').disabled = true;
+            try {
+                const r = await fetch('/api/profile/password', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+                const d = await r.json().catch(() => ({}));
+                if (!r.ok || !d.success) { $('fpc-go').disabled = false; return err(d.message || 'Không đổi được mật khẩu.'); }
+                window.location.reload();
+            } catch (x) { $('fpc-go').disabled = false; err('Lỗi kết nối. Vui lòng thử lại.'); }
+        });
+    }
+
     /* ---------- Kiểm tra đăng nhập + điền tên ---------- */
     fetch('/api/auth/me')
         .then(r => r.json())
@@ -277,6 +326,7 @@
                 link.textContent = role === 'admin' ? 'Không gian giáo viên' : 'Về trang quản trị';
                 profileMenu.appendChild(link);
             }
+            if (data.user.must_change_password) return forcePasswordChange();
             document.dispatchEvent(new CustomEvent('shell:ready', { detail: { user: data.user } }));
         })
         .catch(() => { window.location.href = '/login'; });

@@ -226,9 +226,59 @@
 @media (max-width: 720px) { .teacher-page .doc-preview { padding: var(--space-24); } .doc-frame { height: 480px; } }
 .student-filters .teacher-tabs { border: 0; padding: 0; }
 
-/* ===== Gợi ý thiết bị: vật tư tự tìm ngoài kho ===== */
-#outside-box { margin: var(--space-4, 16px) 0; padding: var(--space-4, 16px); border: 1px dashed currentColor; border-radius: 12px; }
-#outside-box h2 { font-size: 1rem; margin: 0 0 4px; }
-#outside-box p { margin: 0 0 8px; opacity: .8; }
-#outside-list { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
-#outside-list small { opacity: .75; }
+/* ===== Gợi ý thiết bị từ ý tưởng: thẻ thiết bị trong kho và vật tư cần bổ sung ===== */
+#suggest-result { display: flex; flex-direction: column; gap: var(--space-24); }
+.sg-section { display: flex; flex-direction: column; gap: var(--space-12); }
+.sg-section[hidden] { display: none; }
+.sg-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-12); }
+.sg-head h2 { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--text-primary); }
+.sg-count { font-size: 12px; font-weight: 500; color: var(--text-muted); white-space: nowrap; }
+.sg-lead { font-size: 14px; color: var(--text-secondary); }
+.sg-list { display: grid; gap: var(--space-12); margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+.sg-card {
+    display: flex; align-items: flex-start; gap: var(--space-16); min-width: 0; padding: var(--space-16);
+    background: var(--surface-default); border: 1px solid var(--border-subtle); border-radius: var(--radius-12);
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+.sg-card:hover { border-color: var(--action-tint); box-shadow: 0 4px 14px rgba(16, 24, 40, .06); }
+.sg-card.is-off { opacity: .72; }
+.sg-icon {
+    flex-shrink: 0; display: grid; place-items: center; width: 44px; height: 44px;
+    border-radius: var(--radius-12); background: var(--action-subtle); color: var(--action-text);
+}
+.sg-icon-warn { background: var(--status-warning-bg); color: var(--status-warning-text); }
+.sg-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-4); }
+.sg-name { font-size: 15px; line-height: 22px; font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
+.sg-code { font-size: 12px; color: var(--text-muted); letter-spacing: .02em; }
+.sg-role { font-size: 14px; line-height: 20px; color: var(--text-secondary); margin-top: var(--space-4); }
+.sg-side { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-8); }
+.sg-qty {
+    display: inline-flex; align-items: center; padding: var(--space-4) var(--space-12); border-radius: var(--radius-999);
+    background: var(--surface-muted); color: var(--text-primary); font-size: 13px; font-weight: 600; white-space: nowrap;
+}
+.sg-where {
+    align-self: flex-start; margin-top: var(--space-4); padding: 2px var(--space-8); border-radius: var(--radius-999);
+    background: var(--surface-muted); color: var(--text-muted); font-size: 12px;
+}
+.sg-outside {
+    padding: var(--space-16); border-radius: var(--radius-16); background: var(--status-warning-bg);
+    border: 1px solid #fedf89;
+}
+.sg-outside .sg-head h2 { color: var(--status-warning-text); }
+.sg-outside .sg-card { background: var(--surface-default); border-color: #fedf89; }
+.sg-outside-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-12); }
+.sg-outside-actions p { font-size: 14px; color: var(--text-secondary); }
+.sg-actions { display: flex; }
+.sg-actions .btn-primary { min-width: 240px; }
+@media (max-width: 720px) {
+    .sg-list { grid-template-columns: 1fr; }
+    .sg-card { flex-wrap: wrap; }
+    .sg-side { flex-direction: row; align-items: center; width: 100%; justify-content: space-between; padding-left: 60px; }
+    .sg-card-outside { flex-wrap: nowrap; }
+    .sg-card-outside .sg-qty { align-self: flex-start; }
+    .sg-actions .btn-primary { width: 100%; }
+}
+
+/* Bài ghim & liên kết đính kèm trong diễn đàn */
+.forum-pinned { border-color: var(--action-text); box-shadow: 0 0 0 1px var(--action-text) inset; }
+.forum-pin-badge { align-self: flex-start; display: inline-flex; padding: var(--space-4) var(--space-8); border-radius: var(--radius-999); background: var(--action-subtle); color: var(--action-text); font-size: 12px; font-weight: 600; }

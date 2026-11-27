@@ -6,7 +6,7 @@ const session = require('express-session');
 const path = require('path');
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 4000;
 
 app.use('/api/inventory', express.json({ limit: '9mb' }));
 app.use('/api/admin/accounts', express.json({ limit: '9mb' }));
@@ -37,6 +37,19 @@ app.use(express.static(path.join(__dirname, 'public'), {
 
 // API Routes (đã gộp đầy đủ)
 app.use('/api/auth', require('./routes/apiAuth'));
+
+// Tài khoản bị yêu cầu đổi mật khẩu (mới tạo / admin vừa cấp lại) chỉ được dùng API đổi mật khẩu cho đến khi đổi xong
+app.use('/api', (req, res, next) => {
+    const u = req.session && req.session.user;
+    if (!u) return next();
+    const p = req.path;
+    if (p.startsWith('/auth/') || (p === '/profile/password' && req.method === 'PUT')) return next();
+    try {
+        const row = require('./db/database').prepare('SELECT must_change_password AS m FROM users WHERE id = ?').get(u.id);
+        if (row && row.m) return res.status(428).json({ success: false, code: 'MUST_CHANGE_PASSWORD', message: 'Bạn cần đổi mật khẩu trước khi tiếp tục.' });
+    } catch (e) { /* lỗi DB: để các route tự xử lý */ }
+    next();
+});
 app.use('/api/bookings', require('./routes/apiBooking'));
 app.use('/api/profile', require('./routes/apiProfile'));
 app.use('/api/admin/rooms', require('./routes/apiRooms'));

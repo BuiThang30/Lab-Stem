@@ -197,3 +197,19 @@
 .teacher-topic-item:last-child { border-bottom: 0; }
 .teacher-topic-item:hover h3, .teacher-topic-item[aria-pressed="true"] h3 { color: var(--brand-primary, #4f46e5); }
 .teacher-topic-item:focus-visible { outline: 2px solid var(--brand-primary, #4f46e5); outline-offset: 2px; }
+
+/* Ảnh thẻ trong avatar hồ sơ giáo viên */
+#profile-avatar { overflow: hidden; }
+#profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Bài/tin được ghim và liên kết đính kèm (dùng cho diễn đàn và tin tức của giáo viên) */
+.forum-pinned { border-color: var(--action-text); box-shadow: 0 0 0 1px var(--action-text) inset; }
+.forum-pin-badge { align-self: flex-start; display: inline-flex; padding: var(--space-4) var(--space-8); border-radius: var(--radius-999); background: var(--action-subtle); color: var(--action-text); font-size: 12px; font-weight: 600; }
+.forum-attachment { align-self: flex-start; font-size: 14px; font-weight: 500; color: var(--action-text); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.forum-attachment:hover { color: var(--action-pressed); }
+
+/* Phản hồi của quản lý trong lịch sử liên hệ */
+.contact-reply { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-12) var(--space-16); border-left: 3px solid var(--action-text); border-radius: var(--radius-8); background: var(--action-subtle); }
+.contact-reply strong { font-size: 13px; color: var(--action-text); }
+.contact-reply p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.contact-pending { color: var(--text-muted); }

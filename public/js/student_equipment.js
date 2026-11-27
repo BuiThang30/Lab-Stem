@@ -88,15 +88,7 @@
         else if (d) detail(items.find(i => i.id === Number(d.dataset.detail)));
     });
     $('open-cart').addEventListener('click', openCart);
-    $('equipment-suggest').addEventListener('click', () => Dialog.open({ title: 'Gợi ý thiết bị từ ý tưởng',
-        subtitle: 'Nhập từ khóa của bài thực hành hoặc dự án để tìm thiết bị liên quan trong kho.',
-        fields: [{ name: 'idea', label: 'Ý tưởng của bạn', required: true, maxlength: 200, placeholder: 'Ví dụ: robot, Arduino, cảm biến' }],
-        submit: { label: 'Tìm thiết bị phù hợp' },
-        onSubmit: v => {
-            const words = normalize(v.idea).split(/\W+/).filter(w => w.length > 1 && !STOP.includes(w));
-            if (!words.length) throw new Error('Hãy nhập từ khóa cụ thể hơn, ví dụ "cảm biến" hoặc "robot".');
-            ideaWords = words; $('equipment-search').value = v.idea.trim(); category = ''; onlyAvailable = false; limit = PAGE;
-            renderChips(); render();
-        } }));
+    // Gợi ý bằng AI: chọn thiết bị trong kho theo chức năng cần có và liệt kê vật tư còn thiếu
+    $('equipment-suggest').addEventListener('click', () => { location.href = '/student/equipment-suggest'; });
     T.load(load);
 })();

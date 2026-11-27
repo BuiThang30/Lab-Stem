@@ -113,7 +113,7 @@ const TOPICS = { room: 'Đặt / sử dụng phòng', equipment: 'Thiết bị &
 /* GET /api/teacher/contact — thông tin người quản lý phòng + 20 tin nhắn gần nhất của giáo viên */
 router.get('/contact', (req, res) => {
     const managers = db.prepare("SELECT id, full_name, email, phone FROM users WHERE role = 'admin' ORDER BY id").all();
-    const history = db.prepare('SELECT id, topic, subject, message, created_at FROM contact_messages WHERE user_id = ? ORDER BY id DESC LIMIT 20')
+    const history = db.prepare('SELECT id, topic, subject, message, created_at, reply, replied_at FROM contact_messages WHERE user_id = ? ORDER BY id DESC LIMIT 20')
         .all(req.session.user.id).map(m => ({ ...m, topic_label: TOPICS[m.topic] || m.topic }));
     res.json({ success: true, managers, topics: TOPICS, history });
 });

@@ -42,6 +42,11 @@
                 ${img ? `<div class="inv-eq-img" style="background-image:url('${img}')" role="img" aria-label="${esc(d.name)}"></div>`
                       : `<div class="inv-eq-img">${ICON_BOX}<span>Chưa có ảnh minh họa</span></div>`}
                 ${badge(d)}
+                <div class="inv-img-actions">
+                    <button type="button" class="btn-secondary" id="btn-img">${img ? 'Đổi ảnh' : 'Tải ảnh lên'}</button>
+                    ${img ? '<button type="button" class="btn-secondary inv-img-remove" id="btn-img-remove">Xóa ảnh</button>' : ''}
+                </div>
+                <p class="inv-img-msg" id="img-msg" role="status" hidden></p>
             </div>
             <p class="inv-eq-name">${esc(d.name)}</p>
             <p class="inv-eq-code">${esc([d.code, d.category].filter(Boolean).join(' · '))}</p>
@@ -83,6 +88,42 @@
         render(data.data);
         if (new URLSearchParams(location.search).has('created')) history.replaceState(null, '', location.pathname + `?id=${id}`);
     }
+
+    /* ---------- Ảnh minh họa: tải lên / đổi / xóa ngay trên trang chi tiết ---------- */
+    const MAX_IMAGE = 5 * 1024 * 1024;
+    const picker = document.createElement('input');
+    picker.type = 'file'; picker.accept = 'image/png,image/jpeg'; picker.hidden = true;
+    document.body.appendChild(picker);
+    const imgMsg = (text, bad) => { const el = $('img-msg'); if (!el) return; el.textContent = text; el.hidden = !text; el.classList.toggle('is-error', Boolean(bad)); };
+
+    picker.addEventListener('change', () => {
+        const file = picker.files[0]; picker.value = '';
+        if (!file) return;
+        if (!/^image\/(png|jpeg)$/.test(file.type)) return imgMsg('Ảnh phải là JPG hoặc PNG.', true);
+        if (file.size > MAX_IMAGE) return imgMsg('Ảnh vượt quá 5 MB.', true);
+        const btn = $('btn-img'); btn.disabled = true; btn.textContent = 'Đang tải lên…';
+        const reader = new FileReader();
+        reader.onerror = () => { btn.disabled = false; imgMsg('Không đọc được tệp ảnh.', true); };
+        reader.onload = async () => {
+            const { ok, data } = await api(`/api/inventory/${id}/image`, 'PUT', { image: reader.result });
+            if (!ok) { btn.disabled = false; btn.textContent = current && current.image ? 'Đổi ảnh' : 'Tải ảnh lên'; return imgMsg(data.message || 'Không tải được ảnh. Vui lòng thử lại.', true); }
+            banner = 'Đã cập nhật ảnh thiết bị.';
+            await load();
+        };
+        reader.readAsDataURL(file);
+    });
+
+    $('d-card').addEventListener('click', async (e) => {
+        if (e.target.closest('#btn-img')) return picker.click();
+        const rm = e.target.closest('#btn-img-remove');
+        if (!rm) return;
+        if (!window.confirm('Xóa ảnh minh họa của thiết bị này?')) return;
+        rm.disabled = true;
+        const { ok, data } = await api(`/api/inventory/${id}/image`, 'DELETE');
+        if (!ok) { rm.disabled = false; return imgMsg(data.message || 'Không xóa được ảnh. Vui lòng thử lại.', true); }
+        banner = 'Đã xóa ảnh thiết bị.';
+        await load();
+    });
 
     $('btn-edit').addEventListener('click', () => {
         if (!current || !window.Dialogs) return;

@@ -16,6 +16,14 @@
     let banner = '';
     let byId = new Map();
 
+    // Ghim / bỏ ghim không cần lý do nên không dùng hộp thoại
+    async function togglePin(post) {
+        const { ok, data } = await api(`/api/forum/${post.id}/pin`, 'PUT', { pinned: !post.pinned });
+        if (!ok) { banner = ''; await load(); alert((data && data.message) || 'Không ghim được bài viết.'); return; }
+        banner = post.pinned ? `Đã bỏ ghim bài viết "${post.title}".` : `Đã ghim bài viết "${post.title}" lên đầu diễn đàn.`;
+        await load();
+    }
+
     const PRESET = { keep: 'keepPost', hide: 'hidePost', delete: 'deletePost', restore: 'restorePost' };
     const DONE = {
         keep: (t) => `Đã giữ bài viết "${t}".`,
@@ -24,6 +32,7 @@
         restore: (t) => `Đã hiện lại bài viết "${t}".`
     };
 
+    const pinBtn = (p) => btn('pin', p.id, 'btn-secondary', p.pinned ? 'Bỏ ghim bài viết' : 'Ghim bài viết');
     const btn = (act, id, cls, label) => `<button type="button" class="${cls}" data-act="${act}" data-id="${id}">${label}</button>`;
 
     const side = (p) => {
@@ -43,6 +52,7 @@
                 <span class="badge-warning">${p.open_reports} báo cáo</span>
                 <p class="mod-side-title">Lý do: ${esc(p.reason || 'Chưa nêu lý do')}</p>
                 <p class="mod-side-text">Cần đọc ngữ cảnh trước khi kết luận. Mọi thao tác xử lý đều yêu cầu lý do.</p>
+                ${pinBtn(p)}
                 ${btn('keep', p.id, 'btn-secondary', 'Giữ bài viết')}
                 ${btn('hide', p.id, 'btn-primary', 'Ẩn bài viết')}
                 ${btn('delete', p.id, 'btn-danger', 'Xóa bài viết')}
@@ -53,6 +63,7 @@
             <span class="badge-success">Đang hiển thị</span>
             <p class="mod-side-title">Chưa có báo cáo nào cần xem xét</p>
             <p class="mod-side-text">Có thể ẩn hoặc xóa khi nội dung vi phạm. Mọi thao tác xử lý đều yêu cầu lý do.</p>
+            ${pinBtn(p)}
             ${btn('hide', p.id, 'btn-primary', 'Ẩn bài viết')}
             ${btn('delete', p.id, 'btn-danger', 'Xóa bài viết')}
         </aside>`;
@@ -71,9 +82,10 @@
                         <p class="mod-meta">${esc([p.role, when].filter(Boolean).join(' · '))}</p>
                     </div>
                 </div>
-                <h2 class="mod-title">${esc(p.title)}</h2>
+                <h2 class="mod-title">${p.pinned ? '📌 ' : ''}${esc(p.title)}</h2>
                 <p class="mod-body">${esc(p.body)}</p>
                 ${p.topic ? `<span class="mod-topic">${esc(p.topic)}</span>` : ''}
+                ${p.link_url ? `<p class="mod-body"><a href="${esc(p.link_url)}" target="_blank" rel="noopener noreferrer nofollow">Liên kết: ${esc(p.link_url)}</a></p>` : ''}
                 <div class="mod-rule"></div>
                 <div class="mod-stats">
                     <span class="mod-pill">Thích · ${p.likes}</span>
@@ -202,7 +214,9 @@
         const b = e.target.closest('[data-act]');
         if (!b) return;
         const post = byId.get(b.dataset.id);
-        if (post) act(b.dataset.act, post);
+        if (!post) return;
+        if (b.dataset.act === 'pin') { togglePin(post); return; }
+        act(b.dataset.act, post);
     });
 
     $('pager').addEventListener('click', (e) => {

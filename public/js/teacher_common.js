@@ -46,7 +46,7 @@
         <small>${esc(m.author_name)} · Cập nhật ${fmtDate(m.created_at)}</small><p>${esc(m.description || m.lesson_name || 'Tài liệu học tập STEM')}</p>
         <div class="teacher-actions">${m.url && /^https?:\/\//i.test(m.url)
             ? `<a class="btn-secondary" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">Mở liên kết</a>`
-            : `<a class="btn-secondary" href="/api/materials/${m.id}/download">Tải xuống</a>`}</div>
+            : `<a class="btn-secondary" href="/api/materials/${m.id}/download">Tải xuống</a>`}${m.mine ? `<button type="button" class="btn-secondary forum-delete" data-delete-material="${m.id}">Xóa</button>` : ''}</div>
         <button class="icon-btn teacher-save-material" type="button" data-save="${m.id}" aria-label="${m.saved ? 'Bỏ lưu tài liệu' : 'Lưu tài liệu'}" aria-pressed="${Boolean(m.saved)}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button></article>`;
 
     const sidebar = document.querySelector('.sidebar');
