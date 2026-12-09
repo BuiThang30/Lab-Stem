@@ -100,8 +100,8 @@ router.get('/', (req, res) => {
         if (filter === 'inactive') where.push("u.status IN ('locked', 'inactive')");
         if (q) {
             const like = '%' + q.replace(/[\\%_]/g, '\\$&') + '%';
-            where.push("(u.full_name LIKE ? ESCAPE '\\' OR COALESCE(u.class_name, '') LIKE ? ESCAPE '\\' OR u.username LIKE ? ESCAPE '\\' OR COALESCE(u.code, '') LIKE ? ESCAPE '\\')");
-            args.push(like, like, like, like);
+            where.push("(u.full_name LIKE ? ESCAPE '\\' OR COALESCE(u.class_name, '') LIKE ? ESCAPE '\\' OR u.username LIKE ? ESCAPE '\\' OR COALESCE(u.code, '') LIKE ? ESCAPE '\\' OR COALESCE(u.phone, '') LIKE ? ESCAPE '\\')");
+            args.push(like, like, like, like, like);
         }
         const cond = where.join(' AND ');
 
@@ -128,11 +128,11 @@ router.get('/', (req, res) => {
 /* =====================================================================================
    CẬP NHẬT HÀNG LOẠT QUA EXCEL: tải danh sách tài khoản về → sửa trong Excel → nạp lại, hệ thống tự cập nhật
    Khóa nhận dạng = Mã HS/GV (nếu tài khoản chưa có mã thì dùng Tên đăng nhập).
-   Sửa được: Họ và tên, Lớp (học sinh), Email, Tên đăng nhập, Trạng thái. Không đổi vai trò, không tạo mới, không đụng mật khẩu.
+   Sửa được: Họ và tên, Lớp (học sinh), Email, Số điện thoại, Tên đăng nhập, Trạng thái. Không đổi vai trò, không tạo mới, không đụng mật khẩu.
    ===================================================================================== */
 const MAX_BULK_ROWS = 3000;
 const STATUS_TEXT = { active: 'Hoạt động', inactive: 'Ngừng hoạt động' };
-const FIELD_LABEL = { full_name: 'Họ và tên', class_name: 'Lớp', email: 'Email', username: 'Tên đăng nhập', status: 'Trạng thái' };
+const FIELD_LABEL = { full_name: 'Họ và tên', class_name: 'Lớp', email: 'Email', phone: 'Số điện thoại', username: 'Tên đăng nhập', status: 'Trạng thái' };
 const foldVn = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
 
 const parseStatus = (v) => {
@@ -156,7 +156,7 @@ router.get('/export', (req, res) => {
         const cls = normalizeClass(req.query.class);
         if (cls) { where.push('u.class_name = ?'); args.push(cls); }
         const rows = db.prepare(`
-            SELECT u.code, u.full_name, u.role, u.class_name, u.email, u.username,
+            SELECT u.code, u.full_name, u.role, u.class_name, u.email, u.phone, u.username,
                    CASE WHEN u.status IN ('locked', 'inactive') THEN 'inactive' ELSE 'active' END AS status
             FROM users u WHERE ${where.join(' AND ')}
             ORDER BY u.role DESC, u.class_name, u.full_name COLLATE NOCASE
@@ -167,7 +167,7 @@ router.get('/export', (req, res) => {
     }
 });
 
-/* Kiểm tra từng dòng, KHÔNG ghi DB. Cột vắng mặt trong tệp (undefined) thì giữ nguyên; ô để trống thì xóa giá trị (chỉ email). */
+/* Kiểm tra từng dòng, KHÔNG ghi DB. Cột vắng mặt trong tệp (undefined) thì giữ nguyên; ô để trống thì xóa giá trị (email, số điện thoại). */
 function checkBulkRows(rows) {
     const byCode = db.prepare("SELECT id FROM users WHERE LOWER(code) = ? AND role IN ('student', 'teacher')");
     const byUser = db.prepare("SELECT id FROM users WHERE LOWER(username) = ? AND role IN ('student', 'teacher')");
@@ -216,6 +216,11 @@ function checkBulkRows(rows) {
                 else { want.email = e || ''; if (e) emailSeen.set(e.toLowerCase(), u.id); }
             }
         }
+        if (r.phone !== undefined) {
+            const p = clean(r.phone, 20);
+            if (p && !PHONE_RE.test(p)) err(`Số điện thoại không hợp lệ: ${p}`);
+            else want.phone = p || '';
+        }
         if (usernameIn !== undefined && code) {
             if (!USER_RE.test(usernameIn)) err('Tên đăng nhập không hợp lệ (3–50 ký tự a–z, 0–9, . - _)');
             else {
@@ -231,7 +236,7 @@ function checkBulkRows(rows) {
         }
         if (out.issues.length) return out;
 
-        const cur = { full_name: u.full_name, class_name: u.class_name || '', email: u.email || '', username: full.username, status: u.status };
+        const cur = { full_name: u.full_name, class_name: u.class_name || '', email: u.email || '', phone: u.phone || '', username: full.username, status: u.status };
         Object.keys(want).forEach((f) => {
             if (want[f] !== cur[f]) out.changes.push({ field: f, label: FIELD_LABEL[f], from: f === 'status' ? STATUS_TEXT[cur[f]] : cur[f], to: f === 'status' ? STATUS_TEXT[want[f]] : want[f], value: want[f] });
         });
@@ -264,7 +269,7 @@ router.post('/bulk-update/commit', (req, res) => {
         const checked = checkBulkRows(rows);
         const todo = checked.filter(r => r.action === 'update');
         if (!todo.length) return fail(res, 400, 'Không có thay đổi hợp lệ nào để cập nhật.');
-        const COL = { full_name: 'full_name', class_name: 'class_name', email: 'email', username: 'username', status: 'status' };
+        const COL = { full_name: 'full_name', class_name: 'class_name', email: 'email', phone: 'phone', username: 'username', status: 'status' };
         let updated = 0, failed = 0;
         const results = [];
         db.transaction(() => {
@@ -273,7 +278,7 @@ router.post('/bulk-update/commit', (req, res) => {
                     const sets = [], args = [];
                     r.changes.forEach((c) => {
                         sets.push(`${COL[c.field]} = ?`);
-                        args.push(c.field === 'status' ? (c.value === 'inactive' ? 'locked' : 'active') : (c.field === 'email' ? c.value || null : c.value));
+                        args.push(c.field === 'status' ? (c.value === 'inactive' ? 'locked' : 'active') : (c.field === 'email' || c.field === 'phone' ? c.value || null : c.value));
                     });
                     db.prepare(`UPDATE users SET ${sets.join(', ')} WHERE id = ?`).run(...args, r.id);
                     updated++; results.push({ row: r.row, status: 'updated' });
@@ -305,9 +310,9 @@ router.get('/meta', (req, res) => {
 /* ---------- GET /api/admin/accounts/template — tệp CSV mẫu ---------- */
 router.get('/template', (req, res) => {
     const rows = [
-        ['Mã HS/GV', 'Họ và tên', 'Vai trò', 'Lớp', 'Email', 'Tên đăng nhập'],
-        ['HS10244', 'Nguyễn An', 'Học sinh', '11A1', 'an.nguyen@example.edu.vn', ''],
-        ['GV0021', 'Trần Huy', 'Giáo viên', '', 'huy.gv@example.edu.vn', 'gv.huy']
+        ['Mã HS/GV', 'Họ và tên', 'Vai trò', 'Lớp', 'Email', 'Số điện thoại', 'Tên đăng nhập'],
+        ['HS10244', 'Nguyễn An', 'Học sinh', '11A1', 'an.nguyen@example.edu.vn', '0900000003', ''],
+        ['GV0021', 'Trần Huy', 'Giáo viên', '', 'huy.gv@example.edu.vn', '0900000002', 'gv.huy']
     ];
     const csv = '﻿' + rows.map(r => r.join(',')).join('\r\n');
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
@@ -360,7 +365,7 @@ router.post('/', (req, res) => {
     }
 });
 
-/* ---------- PUT /api/admin/accounts/:id — cập nhật họ tên / lớp / email / trạng thái / ảnh thẻ ---------- */
+/* ---------- PUT /api/admin/accounts/:id — cập nhật họ tên / lớp / email / SĐT / trạng thái / ảnh thẻ ---------- */
 router.put('/:id', (req, res) => {
     try {
         const id = idOf(req);
@@ -371,9 +376,12 @@ router.put('/:id', (req, res) => {
         const b = req.body || {};
         const full_name = clean(b.full_name, 100);
         const email = clean(b.email, 120);
+        // Không gửi phone thì giữ nguyên SĐT hiện có; gửi chuỗi rỗng thì xóa
+        const phone = b.phone === undefined ? (u.phone || '') : clean(b.phone, 20);
         const status = b.status === undefined ? u.status : String(b.status);
         if (!full_name) return fail(res, 400, 'Họ và tên không được để trống.');
         if (email && !EMAIL_RE.test(email)) return fail(res, 400, 'Email không hợp lệ.');
+        if (phone && !PHONE_RE.test(phone)) return fail(res, 400, 'Số điện thoại không hợp lệ.');
         if (!['active', 'inactive'].includes(status)) return fail(res, 400, 'Trạng thái không hợp lệ.');
 
         let class_name = u.class_name;
@@ -387,9 +395,9 @@ router.put('/:id', (req, res) => {
         const photo = b.id_photo ? saveIdPhoto(b.id_photo) : null;
         // Cột users.status trong DB chỉ cho 'active' | 'locked' (CHECK ở database.js); giao diện dùng 'inactive' = 'locked'
         db.prepare(`
-            UPDATE users SET full_name = ?, email = ?, status = ?, class_name = ?, id_photo = COALESCE(?, id_photo)
+            UPDATE users SET full_name = ?, email = ?, phone = ?, status = ?, class_name = ?, id_photo = COALESCE(?, id_photo)
             WHERE id = ?
-        `).run(full_name, email || null, status === 'inactive' ? 'locked' : 'active', u.role === 'student' ? class_name : null, photo, id);
+        `).run(full_name, email || null, phone || null, status === 'inactive' ? 'locked' : 'active', u.role === 'student' ? class_name : null, photo, id);
 
         res.status(200).json({ success: true });
     } catch (error) {
@@ -613,7 +621,7 @@ router.post('/import/batches', (req, res) => {
     }
 });
 
-/* POST /import/batches/:id/rows { rows:[{row, code, full_name, role, class_name, email, username}] } */
+/* POST /import/batches/:id/rows { rows:[{row, code, full_name, role, class_name, email, phone, username}] } */
 router.post('/import/batches/:id/rows', (req, res) => {
     try {
         const id = idOf(req);
@@ -629,8 +637,8 @@ router.post('/import/batches/:id/rows', (req, res) => {
         const hasUser = db.prepare('SELECT 1 FROM users WHERE LOWER(username) = ?');
         const hasMail = db.prepare('SELECT 1 FROM users WHERE LOWER(email) = ?');
         const ins = db.prepare(`
-            INSERT INTO users (username, password, role, full_name, class_name, email, code, status, must_change_password)
-            VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?)
+            INSERT INTO users (username, password, role, full_name, class_name, email, phone, code, status, must_change_password)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)
         `);
 
         const results = rows.map((r) => {
@@ -642,6 +650,7 @@ router.post('/import/batches/:id/rows', (req, res) => {
                 const class_raw = clean(r.class_name, 20);
                 const class_name = normalizeClass(class_raw);
                 const email = clean(r.email, 120);
+                const phone = clean(r.phone, 20);
                 const username = clean(r.username || code, 50).toLowerCase().replace(/\s+/g, '');
 
                 if (!role || !code || !full_name) return { row, status: 'failed', message: 'Thiếu họ tên, mã hoặc vai trò hợp lệ' };
@@ -649,12 +658,13 @@ router.post('/import/batches/:id/rows', (req, res) => {
                 if (role === 'student' && !class_name) return { row, status: 'failed', message: 'Lớp không hợp lệ (10A1–12A14)' };
                 if (!USER_RE.test(username)) return { row, status: 'failed', message: 'Tên đăng nhập không hợp lệ' };
                 if (email && !EMAIL_RE.test(email)) return { row, status: 'failed', message: 'Email không hợp lệ' };
+                if (phone && !PHONE_RE.test(phone)) return { row, status: 'failed', message: 'Số điện thoại không hợp lệ' };
 
                 if (hasCode.get(code.toLowerCase()) || hasUser.get(username)) return { row, status: 'skipped', username };
                 if (email && hasMail.get(email.toLowerCase())) return { row, status: 'failed', message: 'Email đã gắn với tài khoản khác' };
 
                 const password = genPassword();
-                ins.run(username, bcrypt.hashSync(password, 10), role, full_name, role === 'student' ? class_name : null, email || null, code, batch.must_change_password);
+                ins.run(username, bcrypt.hashSync(password, 10), role, full_name, role === 'student' ? class_name : null, email || null, phone || null, code, batch.must_change_password);
                 return { row, status: 'created', username, password };
             } catch (e) {
                 return { row, status: 'failed', message: uniqueMessage(e) || 'Lỗi khi xử lý dòng này' };

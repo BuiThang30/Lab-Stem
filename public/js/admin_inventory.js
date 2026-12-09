@@ -54,7 +54,7 @@
                     <span class="inv-name">${esc(r.name)}</span>
                     <span class="req-sub">${esc([r.code, r.location].filter(Boolean).join(' · '))}</span>
                 </div>
-                <div class="req-cell inv-cell-text">${r.total} / ${r.available}</div>
+                <div class="req-cell inv-cell-text">${r.available} / ${r.total}</div>
                 <div class="req-cell inv-cell-text">${r.borrowing}</div>
                 <div class="req-cell">${stateBadge(r)}</div>
                 <div class="req-cell"><a class="btn-secondary inv-action" href="/admin/inventory-detail?id=${r.id}">Chi tiết</a></div>

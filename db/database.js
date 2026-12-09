@@ -108,6 +108,7 @@ const addCol = (table, col, type) => {
     const cols = db.prepare(`PRAGMA table_info(${table})`).all().map(c => c.name);
     if (!cols.includes(col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${type}`);
 };
+addCol('borrow_requests', 'stock_reserved', 'INTEGER NOT NULL DEFAULT 0'); // 1 = kho đã bị trừ (giữ chỗ) từ lúc duyệt; phiếu duyệt trước đây = 0
 addCol('borrow_requests', 'borrow_date', 'DATE');        // ngày bắt đầu mượn
 addCol('borrow_requests', 'note', 'TEXT');               // ghi chú từ người mượn
 addCol('borrow_requests', 'admin_note', 'TEXT');         // ghi chú admin khi duyệt

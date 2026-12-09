@@ -21,7 +21,7 @@ const fail = (res, status, message) => res.status(status).json({ success: false,
 const today = () => db.prepare("SELECT date('now', 'localtime') AS d").get().d;
 
 /* Bảng tạm "v": mỗi thiết bị kèm số đang mượn, số ngừng cho mượn và nhãn tình trạng.
-   - Đang mượn  = đã giao − đã nhận lại, theo các phiếu đang mượn / quá hạn
+   - Đang mượn  = đã giao − đã nhận lại, theo các phiếu đang mượn / quá hạn, cộng số đã duyệt đang giữ chỗ chờ bàn giao
    - Ngừng cho mượn = tổng − khả dụng − đang mượn (thiết bị hỏng / đang kiểm tra / bảo dưỡng chưa trả về kho) */
 const VIEW = `
     SELECT e.*,
@@ -34,7 +34,11 @@ const VIEW = `
             SELECT SUM(MAX(0, COALESCE(i.delivered_qty, 0) - COALESCE(i.returned_qty, 0)))
             FROM borrow_request_items i JOIN borrow_requests br ON br.id = i.request_id
             WHERE i.equipment_id = eq.id AND br.status IN ('borrowing', 'overdue')
-        ), 0) AS borrowing FROM equipment eq
+        ), 0)
+        + COALESCE((
+                  SELECT SUM(i.quantity) FROM borrow_request_items i JOIN borrow_requests br ON br.id = i.request_id
+                  WHERE i.equipment_id = eq.id AND br.status = 'approved' AND br.stock_reserved = 1
+              ), 0) AS borrowing FROM equipment eq
     ) b
     JOIN equipment e ON e.id = b.id
 `;

@@ -98,10 +98,8 @@ router.get('/', (req, res) => {
                 .some(v => String(v || '').toLowerCase().includes(q)));
         }
 
-        // Chờ duyệt: cũ nhất trước · Đã xử lý: mới nhất trước
-        rows.sort((a, b) => tab === 'pending'
-            ? (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : a.id - b.id)
-            : (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : b.id - a.id));
+        // Cả hai tab: yêu cầu cũ nhất xếp trước, mới nhất xếp sau
+        rows.sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : a.id - b.id));
 
         const pendingCount =
             db.prepare("SELECT COUNT(*) AS c FROM borrow_requests WHERE status = 'pending'").get().c +
@@ -187,11 +185,28 @@ function handle(action) {
                     if (lack) return res.status(409).json({ success: false, message: `Không đủ số lượng khả dụng: ${lack.name}.` });
                 }
 
-                db.prepare(`
-                    UPDATE borrow_requests
-                    SET status = ?, admin_note = ?, reject_reason = ?, handled_at = CURRENT_TIMESTAMP, handled_by = ?
-                    WHERE id = ? AND status = 'pending'
-                `).run(newStatus, approve ? note || null : null, approve ? null : reason, adminId, id);
+                // Duyệt = giữ chỗ: trừ ngay số lượng khả dụng để người khác không mượn trùng thiết bị đã được duyệt.
+                // Điều kiện available_quantity >= ? chặn hai thao tác duyệt cùng lúc; lỗi thì cả giao dịch được hoàn tác.
+                const outcome = db.transaction(() => {
+                    const upd = db.prepare(`
+                        UPDATE borrow_requests
+                        SET status = ?, admin_note = ?, reject_reason = ?, handled_at = CURRENT_TIMESTAMP, handled_by = ?,
+                            stock_reserved = ?
+                        WHERE id = ? AND status = 'pending'
+                    `).run(newStatus, approve ? note || null : null, approve ? null : reason, adminId, approve ? 1 : 0, id);
+                    if (upd.changes === 0) return { conflict: true };
+                    if (approve) {
+                        for (const i of r.items) {
+                            const dec = db.prepare(`
+                                UPDATE equipment SET available_quantity = available_quantity - ?
+                                WHERE id = ? AND available_quantity >= ?
+                            `).run(i.requested, i.equipment_id, i.requested);
+                            if (dec.changes === 0) throw new Error(`Không đủ số lượng khả dụng: ${i.name}.`);
+                        }
+                    }
+                    return {};
+                })();
+                if (outcome.conflict) return res.status(409).json({ success: false, message: 'Yêu cầu đã được xử lý.' });
 
                 safe(() => notifyUser(r.user_id, {
                     title: `Yêu cầu mượn thiết bị ${label}`,
@@ -226,7 +241,8 @@ function handle(action) {
             }));
             res.status(200).json({ success: true, status: newStatus });
         } catch (error) {
-            res.status(500).json({ success: false, message: error.message });
+            const known = /Không đủ số lượng/.test(error.message);
+            res.status(known ? 409 : 500).json({ success: false, message: error.message });
         }
     };
 }

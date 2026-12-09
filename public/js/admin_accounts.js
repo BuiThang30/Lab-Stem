@@ -41,7 +41,10 @@
                     <div class="acc-sub">${esc(u.username)}</div>
                 </div>
                 <div class="acc-wrap">${esc(roleLabel(u))}</div>
-                <div class="acc-wrap">${u.email ? esc(u.email) : 'Chưa cập nhật'}</div>
+                <div class="acc-wrap">
+                    <div>${u.email ? esc(u.email) : 'Chưa cập nhật email'}</div>
+                    <div class="acc-sub">${u.phone ? esc(u.phone) : 'Chưa cập nhật SĐT'}</div>
+                </div>
                 <div><span class="badge ${st.cls}">${st.label}</span></div>
                 <div>${action}</div>
             </div>`;
@@ -168,9 +171,9 @@
             code: u.code,
             // giáo viên không có lớp → không truyền danh sách lớp để ẩn ô "Lớp"
             classOptions: u.role === 'student' ? meta.classes : [],
-            user: { full_name: u.full_name, class_name: u.class_name, status: u.status === 'inactive' ? 'inactive' : 'active', email: u.email },
+            user: { full_name: u.full_name, class_name: u.class_name, status: u.status === 'inactive' ? 'inactive' : 'active', email: u.email, phone: u.phone },
             onSubmit: async (v) => {
-                const body = { full_name: v.full_name, email: v.email, status: v.status };
+                const body = { full_name: v.full_name, email: v.email, phone: v.phone, status: v.status };
                 if (u.role === 'student' && v.class_name) body.class_name = v.class_name;
                 if (v.id_photo) body.id_photo = await fileToDataUrl(v.id_photo);
                 await api(`${API}/${u.id}`, { method: 'PUT', body });

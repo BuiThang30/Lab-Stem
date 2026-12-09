@@ -225,7 +225,7 @@ router.get('/borrows/:id', (req, res) => {
 });
 
 /* POST /api/student/borrows/:id/cancel { reason? } — học sinh tự hủy phiếu CHƯA bàn giao (chờ duyệt / đã duyệt chờ nhận).
- * Kho chỉ bị trừ khi bàn giao nên hủy không cần hoàn kho. */
+ * Phiếu đã duyệt đã giữ chỗ trong kho (stock_reserved = 1) nên hủy phải hoàn lại số lượng đã giữ. */
 router.post('/borrows/:id/cancel', (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) return fail(res, 400, 'Mã phiếu không hợp lệ.');
@@ -233,8 +233,17 @@ router.post('/borrows/:id/cancel', (req, res) => {
     try {
         const br = db.prepare('SELECT id, ticket_code, status FROM borrow_requests WHERE id = ? AND user_id = ?').get(id, req.session.user.id);
         if (!br) return fail(res, 404, 'Không tìm thấy phiếu mượn.');
-        const done = db.prepare(`UPDATE borrow_requests SET status = 'cancelled', cancel_reason = ?, cancelled_at = CURRENT_TIMESTAMP
-            WHERE id = ? AND user_id = ? AND status IN ('pending', 'approved')`).run(reason || null, id, req.session.user.id);
+        const done = db.transaction(() => {
+            const cur = db.prepare('SELECT stock_reserved FROM borrow_requests WHERE id = ?').get(id);
+            const upd = db.prepare(`UPDATE borrow_requests SET status = 'cancelled', cancel_reason = ?, cancelled_at = CURRENT_TIMESTAMP, stock_reserved = 0
+                WHERE id = ? AND user_id = ? AND status IN ('pending', 'approved')`).run(reason || null, id, req.session.user.id);
+            if (upd.changes && cur && cur.stock_reserved) {
+                db.prepare(`UPDATE equipment SET available_quantity = available_quantity + (
+                        SELECT quantity FROM borrow_request_items WHERE request_id = ? AND equipment_id = equipment.id)
+                    WHERE id IN (SELECT equipment_id FROM borrow_request_items WHERE request_id = ?)`).run(id, id);
+            }
+            return upd;
+        })();
         if (!done.changes) return fail(res, 409, 'Phiếu đã được bàn giao hoặc không còn hủy được. Hãy tải lại trang.');
         safe(() => notifyAdmins({ title: 'Học sinh đã hủy yêu cầu mượn',
             content: `${br.ticket_code} · ${req.session.user.full_name}${reason ? ' · ' + reason : ''}`,

@@ -73,7 +73,7 @@ router.get('/dashboard', (req, res) => {
             WHERE status IN ('borrowing', 'overdue') AND expected_return_date < date('now', 'localtime')
         `).get().c;
 
-        // Yêu cầu mới nhất = các yêu cầu CHỜ DUYỆT (phiếu mượn thiết bị + đặt phòng),
+        // Yêu cầu chờ duyệt, cũ nhất trước (đến trước xử lý trước) = các yêu cầu CHỜ DUYỆT (phiếu mượn thiết bị + đặt phòng),
         // cùng nguồn và cùng cách hiển thị với tab "Chờ duyệt" ở trang Yêu cầu, để hai trang luôn khớp nhau.
         // `id` + `type` ('equipment' | 'room') để nút "Xem yêu cầu" trỏ đúng phiếu.
         const borrowRows = db.prepare(`
@@ -86,7 +86,7 @@ router.get('/dashboard', (req, res) => {
             FROM borrow_requests br
             JOIN users u ON br.user_id = u.id
             WHERE br.status = 'pending'
-            ORDER BY br.created_at DESC, br.id DESC
+            ORDER BY br.created_at ASC, br.id ASC
             LIMIT 5
         `).all().map(({ first_item, item_count, ...r }) => ({
             ...r,
@@ -100,12 +100,12 @@ router.get('/dashboard', (req, res) => {
             JOIN rooms r ON r.id = rb.room_id
             JOIN users u ON rb.teacher_id = u.id
             WHERE rb.status = 'pending'
-            ORDER BY rb.created_at DESC, rb.id DESC
+            ORDER BY rb.created_at ASC, rb.id ASC
             LIMIT 5
         `).all().map(r => ({ ...r, ticket_code: formatCode('PD', r.id) }));
 
         const latestRequests = [...borrowRows, ...roomRows]
-            .sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : b.id - a.id))
+            .sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : a.id - b.id))
             .slice(0, 5);
 
         res.status(200).json({

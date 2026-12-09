@@ -5,10 +5,10 @@
     const $ = (id) => document.getElementById(id);
 
     const MAX_SIZE = 5 * 1024 * 1024;
-    const HEADERS = ['Mã HS/GV', 'Họ và tên', 'Vai trò', 'Lớp', 'Email', 'Tên đăng nhập', 'Trạng thái'];
+    const HEADERS = ['Mã HS/GV', 'Họ và tên', 'Vai trò', 'Lớp', 'Email', 'Số điện thoại', 'Tên đăng nhập', 'Trạng thái'];
     const MATCH = [
         ['code', ['ma hs/gv', 'ma hs gv', 'ma hs', 'ma gv', 'ma']], ['full_name', ['ho va ten', 'ho ten', 'ten']], ['role', ['vai tro']],
-        ['class_name', ['lop']], ['email', ['email', 'thu dien tu', 'mail']], ['username', ['ten dang nhap', 'tai khoan']], ['status', ['trang thai']]
+        ['class_name', ['lop']], ['email', ['email', 'thu dien tu', 'mail']], ['phone', ['so dien thoai', 'dien thoai', 'sdt']], ['username', ['ten dang nhap', 'tai khoan']], ['status', ['trang thai']]
     ];
     const fold = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
     const ROLE_TEXT = { student: 'Học sinh', teacher: 'Giáo viên' };
@@ -28,11 +28,11 @@
         const { ok, data } = await api('/api/admin/accounts/export?' + q);
         if (!ok || !data.success) return setErr('export-error', data.message || 'Không tải được danh sách. Vui lòng thử lại.');
         if (!data.data.length) return setErr('export-error', 'Không có tài khoản nào khớp bộ lọc.');
-        const aoa = [HEADERS, ...data.data.map((u) => [u.code || '', u.full_name, ROLE_TEXT[u.role] || u.role, u.class_name || '', u.email || '', u.username, u.status_text])];
+        const aoa = [HEADERS, ...data.data.map((u) => [u.code || '', u.full_name, ROLE_TEXT[u.role] || u.role, u.class_name || '', u.email || '', u.phone || '', u.username, u.status_text])];
         const ws = XLSX.utils.aoa_to_sheet(aoa);
-        ws['!cols'] = [{ wch: 14 }, { wch: 28 }, { wch: 11 }, { wch: 8 }, { wch: 30 }, { wch: 20 }, { wch: 16 }];
+        ws['!cols'] = [{ wch: 14 }, { wch: 28 }, { wch: 11 }, { wch: 8 }, { wch: 30 }, { wch: 16 }, { wch: 20 }, { wch: 16 }];
         const guide = [['Hướng dẫn cập nhật hàng loạt'],
-            ['Sửa trực tiếp các ô Họ và tên, Lớp, Email, Tên đăng nhập, Trạng thái rồi lưu tệp và nạp lại trên hệ thống.'],
+            ['Sửa trực tiếp các ô Họ và tên, Lớp, Email, Số điện thoại, Tên đăng nhập, Trạng thái rồi lưu tệp và nạp lại trên hệ thống.'],
             ['KHÔNG sửa cột Mã HS/GV (hệ thống dùng mã này để tìm tài khoản). Không đổi Vai trò. Không thêm dòng mới.'],
             ['Trạng thái: Hoạt động hoặc Ngừng hoạt động.'],
             ['Lớp hợp lệ: ' + data.classes.join(', ')]];

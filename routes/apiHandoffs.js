@@ -229,6 +229,7 @@ router.get('/:type/:id', (req, res) => {
 
 /* Đọc & kiểm tra danh sách dòng thiết bị gửi lên */
 function readItems(body, r, { mode }) {
+    const reserved = !!r.stock_reserved;
     const sent = Array.isArray(body.items) ? body.items : [];
     const out = [];
     for (const it of r.items) {
@@ -242,7 +243,8 @@ function readItems(body, r, { mode }) {
                 return { error: `Thiết bị đã ngừng cho mượn: ${it.name}.`, status: 409 };
             }
             if (qty > it.requested) return { error: `${it.name}: số lượng giao không được vượt quá ${it.requested}.` };
-            if (qty > it.available) return { error: `Không đủ số lượng khả dụng: ${it.name}.`, status: 409 };
+            // Phiếu đã giữ chỗ từ lúc duyệt thì kho đã trừ rồi, không kiểm tra lại với số khả dụng hiện tại
+            if (!reserved && qty > it.available) return { error: `Không đủ số lượng khả dụng: ${it.name}.`, status: 409 };
             const cond = DELIVER_CONDITIONS.includes(row.condition) ? row.condition : null;
             if (!cond) return { error: `Chọn tình trạng thiết bị: ${it.name}.` };
             out.push({ ...it, qty, condition: cond });
@@ -292,7 +294,7 @@ router.put('/:type/:id/handover', (req, res) => {
             const result = db.transaction(() => {
                 const upd = db.prepare(`
                     UPDATE borrow_requests
-                    SET status = 'borrowing', handed_at = CURRENT_TIMESTAMP, handed_by = ?, handover_note = ?,
+                    SET status = 'borrowing', stock_reserved = 0, handed_at = CURRENT_TIMESTAMP, handed_by = ?, handover_note = ?,
                         expected_return_date = ?,
                         requested_return_date = CASE WHEN ? THEN COALESCE(requested_return_date, expected_return_date) ELSE requested_return_date END
                     WHERE id = ? AND status = 'approved'
@@ -300,12 +302,20 @@ router.put('/:type/:id/handover', (req, res) => {
                 if (upd.changes === 0) return 'conflict';
 
                 for (const i of parsed.items) {
-                    // Trừ tồn khả dụng; điều kiện >= chặn trường hợp hai thao tác cùng lúc
-                    const dec = db.prepare(`
-                        UPDATE equipment SET available_quantity = available_quantity - ?
-                        WHERE id = ? AND available_quantity >= ?
-                    `).run(i.qty, i.equipment_id, i.qty);
-                    if (dec.changes === 0) throw new Error(`Không đủ số lượng khả dụng: ${i.name}.`);
+                    if (r.stock_reserved) {
+                        // Kho đã trừ đủ số lượng yêu cầu lúc duyệt: giao thiếu thì hoàn phần chưa giao về kho
+                        if (i.requested > i.qty) {
+                            db.prepare('UPDATE equipment SET available_quantity = available_quantity + ? WHERE id = ?')
+                                .run(i.requested - i.qty, i.equipment_id);
+                        }
+                    } else {
+                        // Phiếu duyệt từ trước khi có giữ chỗ: trừ tồn khi giao; điều kiện >= chặn hai thao tác cùng lúc
+                        const dec = db.prepare(`
+                            UPDATE equipment SET available_quantity = available_quantity - ?
+                            WHERE id = ? AND available_quantity >= ?
+                        `).run(i.qty, i.equipment_id, i.qty);
+                        if (dec.changes === 0) throw new Error(`Không đủ số lượng khả dụng: ${i.name}.`);
+                    }
                     db.prepare(`
                         UPDATE borrow_request_items
                         SET delivered_qty = ?, delivered_condition = ?, returned_qty = 0

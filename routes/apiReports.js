@@ -37,7 +37,11 @@ function stockLines(scope) {
                    SELECT SUM(MAX(0, COALESCE(i.delivered_qty, 0) - COALESCE(i.returned_qty, 0)))
                    FROM borrow_request_items i JOIN borrow_requests br ON br.id = i.request_id
                    WHERE i.equipment_id = e.id AND br.status IN ('borrowing', 'overdue')
-               ), 0) AS borrowing
+               ), 0)
+              + COALESCE((
+                  SELECT SUM(i.quantity) FROM borrow_request_items i JOIN borrow_requests br ON br.id = i.request_id
+                  WHERE i.equipment_id = e.id AND br.status = 'approved' AND br.stock_reserved = 1
+              ), 0) AS borrowing
         FROM equipment e ${byCat ? 'WHERE e.category = ?' : ''}
         ORDER BY e.code
     `).all(...(byCat ? [scope] : [])).map((r) => ({ ...r, stopped: Math.max(0, r.system - r.available - r.borrowing) }));

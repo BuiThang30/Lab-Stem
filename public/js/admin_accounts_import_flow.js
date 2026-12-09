@@ -252,7 +252,7 @@
                     <p class="card-text">Các cột đã được nhận theo hàng tiêu đề. Chỉnh lại lựa chọn nếu bảng của bạn dùng tên cột khác.</p>
                 </div>
                 <div class="map-grid">
-                    ${['code', 'name', 'role', 'class', 'email', 'username'].map((k) => columnSelect(Core.FIELDS.find((f) => f.key === k))).join('')}
+                    ${['code', 'name', 'role', 'class', 'email', 'phone', 'username'].map((k) => columnSelect(Core.FIELDS.find((f) => f.key === k))).join('')}
                 </div>
                 ${hasUser
                     ? notice('info', 'Tên đăng nhập khi cột này để trống', 'Hệ thống dùng mã HS/GV viết thường, ví dụ HS10244 → hs10244.')
@@ -481,7 +481,7 @@
         S.batch = null;
         S.tab = null;
         S.shown = {};
-        S.sent = rows.map((r) => ({ row: r.row, code: r.code, full_name: r.full_name, role: r.role, class_name: r.role === 'student' ? r.class_name : '', email: r.email, username: r.username }));
+        S.sent = rows.map((r) => ({ row: r.row, code: r.code, full_name: r.full_name, role: r.role, class_name: r.role === 'student' ? r.class_name : '', email: r.email, phone: r.phone, username: r.username }));
         S.run = { total: rows.length, done: 0, retry: false };
         renderRun();
         await process(S.sent);

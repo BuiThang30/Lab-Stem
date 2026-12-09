@@ -197,7 +197,10 @@
             fields: [
                 { type: 'text', name: 'full_name', label: 'Họ và tên', value: user.full_name, required: true, maxlength: 100 },
                 { type: 'row', fields: row },
-                { type: 'email', name: 'email', label: 'Email', value: user.email, maxlength: 120 },
+                { type: 'row', fields: [
+                    { type: 'email', name: 'email', label: 'Email', value: user.email, maxlength: 120 },
+                    { type: 'text', name: 'phone', label: 'Số điện thoại', value: user.phone, maxlength: 20, placeholder: 'Nhập số điện thoại' }
+                ] },
                 { type: 'file', name: 'id_photo', label: 'Ảnh thẻ do nhà trường quản lý',
                   accept: ['image/jpeg', 'image/png'], maxSize: 5 * 1024 * 1024,
                   hint: 'Ảnh thẻ JPG, PNG · Tối đa 5 MB',
@@ -240,16 +243,16 @@
 
     /* ---------- Tạo tài khoản hàng loạt (file Excel) ---------- */
     Dialogs.accountTemplate = ({
-        columns = ['Mã HS/GV *', 'Họ và tên *', 'Vai trò *', 'Lớp', 'Email', 'Tên đăng nhập'],
+        columns = ['Mã HS/GV *', 'Họ và tên *', 'Vai trò *', 'Lớp', 'Email', 'Số điện thoại', 'Tên đăng nhập'],
         rows = [
-            ['HS10231', 'Lê Minh Anh', 'Học sinh', '11A1', 'anh.le@example.edu.vn', ''],
-            ['HS10232', 'Đặng Gia Hân', 'Học sinh', '11A1', 'han.dang@example.edu.vn', ''],
-            ['GV00018', 'Cô Ngọc', 'Giáo viên', '—', 'ngoc.gv@example.edu.vn', 'gv.ngoc']
+            ['HS10231', 'Lê Minh Anh', 'Học sinh', '11A1', 'anh.le@example.edu.vn', '0900000011', ''],
+            ['HS10232', 'Đặng Gia Hân', 'Học sinh', '11A1', 'han.dang@example.edu.vn', '0900000012', ''],
+            ['GV00018', 'Cô Ngọc', 'Giáo viên', '—', 'ngoc.gv@example.edu.vn', '0900000013', 'gv.ngoc']
         ],
         rules = [
             'Mã HS/GV và Họ tên không được trống.',
             'Vai trò chỉ nhận Học sinh hoặc Giáo viên; Lớp bắt buộc với học sinh.',
-            'Email có thể để trống; nếu có thì phải hợp lệ.',
+            'Email và Số điện thoại có thể để trống; nếu có thì phải hợp lệ (SĐT 8–20 ký tự: số, +, dấu cách, ( ) . -).',
             'Tên đăng nhập có thể để trống để dùng mã HS/GV viết thường.',
             'Không nhập mật khẩu trong bảng; hệ thống cấp mật khẩu tạm riêng khi tạo.'
         ],

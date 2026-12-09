@@ -7,6 +7,7 @@
     'use strict';
 
     const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const PHONE_RE = /^[0-9+\s().-]{8,20}$/;
     const USER_RE = /^[a-z0-9._-]{3,50}$/;
 
     // Bỏ dấu tiếng Việt, chữ thường, chỉ giữ a-z0-9
@@ -37,6 +38,7 @@
         { key: 'role',     label: 'Vai trò',       required: true,  aliases: ['vaitro', 'doituong', 'loai', 'role'] },
         { key: 'class',    label: 'Lớp',           required: false, aliases: ['lop', 'tenlop', 'class'] },
         { key: 'email',    label: 'Email',         required: false, aliases: ['email', 'thudientu', 'mail'] },
+        { key: 'phone',    label: 'Số điện thoại', required: false, aliases: ['sodienthoai', 'dienthoai', 'sdt', 'sodt', 'phone', 'tel'] },
         { key: 'username', label: 'Tên đăng nhập', required: false, aliases: ['tendangnhap', 'taikhoan', 'username', 'user'] }
     ];
 
@@ -89,9 +91,9 @@
     }
 
     /* ---------- Kiểm tra ----------
-     * mapping: { code, name, role, class, email, username } → chỉ số cột (hoặc -1)
+     * mapping: { code, name, role, class, email, phone, username } → chỉ số cột (hoặc -1)
      * existing (tuỳ chọn, từ máy chủ): { codes:[], usernames:[], emails:[] }
-     * Trả { rows:[{row, code, full_name, role, class_name, email, username, status, issues:[{kind,title,hint}]}], summary }
+     * Trả { rows:[{row, code, full_name, role, class_name, email, phone, username, status, issues:[{kind,title,hint}]}], summary }
      *   status: 'ok' | 'error' | 'exists'
      */
     function validate(data, mapping, existing) {
@@ -111,9 +113,10 @@
             const class_name = normalizeClass(class_raw) || class_raw.toUpperCase();
             const class_bad = !!class_raw && !normalizeClass(class_raw);
             const email = get(cells, 'email');
+            const phone = get(cells, 'phone');
             const usernameRaw = get(cells, 'username');
             const username = (usernameRaw || code).toLowerCase().replace(/\s+/g, '');
-            return { row, code, full_name, role, role_raw: roleRaw, class_name, class_bad, email, username, username_given: !!usernameRaw, status: 'ok', issues: [] };
+            return { row, code, full_name, role, role_raw: roleRaw, class_name, class_bad, email, phone, username, username_given: !!usernameRaw, status: 'ok', issues: [] };
         });
 
         // Trùng ngay trong tệp: giữ dòng đầu, báo lỗi các dòng sau
@@ -133,6 +136,7 @@
                 err(`Lớp không hợp lệ: ${r.class_name}`, 'Chỉ có lớp 10A1–10A14, 11A1–11A14, 12A1–12A14');
             }
             if (r.email && !EMAIL_RE.test(r.email)) err(`Email không hợp lệ: ${r.email}`, 'Sửa hoặc để trống');
+            if (r.phone && !PHONE_RE.test(r.phone)) err(`Số điện thoại không hợp lệ: ${r.phone}`, 'Dùng 8–20 ký tự: số, +, dấu cách, ( ) . -; hoặc để trống');
             if (r.username && !USER_RE.test(r.username)) {
                 err('Tên đăng nhập không hợp lệ', 'Dùng 3–50 ký tự a–z, 0–9, dấu chấm, gạch ngang hoặc gạch dưới');
             }

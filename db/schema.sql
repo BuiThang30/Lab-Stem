@@ -39,7 +39,7 @@ CREATE TABLE borrow_requests (
     expected_return_date DATE NOT NULL,
     purpose TEXT,
     status TEXT CHECK( status IN ('pending', 'approved', 'rejected', 'borrowing', 'returned', 'overdue', 'cancelled') ) DEFAULT 'pending',
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP, borrow_date DATE, note TEXT, admin_note TEXT, reject_reason TEXT, handled_at DATETIME, handled_by INTEGER, handed_at DATETIME, handed_by INTEGER, handover_note TEXT, returned_at DATETIME, returned_by INTEGER, cancel_reason TEXT, cancelled_at DATETIME, return_note TEXT, title TEXT, requested_return_date DATE, handover_signed INTEGER DEFAULT 0, return_signed INTEGER DEFAULT 0,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP, borrow_date DATE, note TEXT, admin_note TEXT, reject_reason TEXT, handled_at DATETIME, handled_by INTEGER, handed_at DATETIME, handed_by INTEGER, handover_note TEXT, returned_at DATETIME, returned_by INTEGER, cancel_reason TEXT, cancelled_at DATETIME, return_note TEXT, title TEXT, requested_return_date DATE, handover_signed INTEGER DEFAULT 0, return_signed INTEGER DEFAULT 0, stock_reserved INTEGER NOT NULL DEFAULT 0,
     FOREIGN KEY (user_id) REFERENCES users(id)
   );
 
