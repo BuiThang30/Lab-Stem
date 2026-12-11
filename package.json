@@ -5,6 +5,7 @@
   "scripts": {
     "start": "node index.js",
     "dev": "nodemon index.js",
+    "untrack-db": "node scripts/untrack-db.js",
     "test": "node --test tests/*.test.js",
     "test:browser": "node --test tests/teacher.browser.cjs"
   },
@@ -15,8 +16,9 @@
   "dependencies": {
     "bcrypt": "^6.0.0",
     "better-sqlite3": "^12.11.1",
-    "express": "^5.3.0",
     "dotenv": "^17.2.3",
+    "exceljs": "^4.4.0",
+    "express": "^5.3.0",
     "express-session": "^1.19.0",
     "nodemailer": "^7.0.10"
   },

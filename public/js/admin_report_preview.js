@@ -92,8 +92,18 @@
     }
 
     /* ---------- Xuất Excel (SheetJS, dựng tại trình duyệt) ---------- */
-    function exportXlsx() {
+    async function exportXlsx() {
         if (!report) return;
+        if (report.type === 'teacher_plan') {   // file Excel dựng sẵn trên máy chủ, đúng như file thống kê gốc
+            try {
+                const res = await fetch(`/api/reports/${report.id}/export`, { credentials: 'same-origin' });
+                if (!res.ok) { let m = 'Không xuất được file Excel.'; try { m = (await res.json()).message || m; } catch (e) { /* giữ thông báo mặc định */ } window.alert(m); return; }
+                const url = URL.createObjectURL(await res.blob());
+                const a = document.createElement('a'); a.href = url; a.download = 'Thong_ke_so_luong_thiet_bi_theo_giao_vien.xlsx';
+                document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+            } catch (e) { window.alert('Không xuất được file Excel. Kiểm tra kết nối rồi thử lại.'); }
+            return;
+        }
         if (!window.XLSX) { window.alert('Không tải được thư viện Excel. Tải lại trang rồi thử lại.'); return; }
         const r = report, d = r.data || {};
         const period = r.period_from === r.period_to ? fmtDate(r.period_from) : `${fmtDate(r.period_from)} – ${fmtDate(r.period_to)}`;

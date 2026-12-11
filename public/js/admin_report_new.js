@@ -23,7 +23,8 @@
         movement: ['Lập báo cáo biến động thiết bị', 'Số lượng đầu kỳ, nhập thêm, cho mượn, nhận lại, hỏng/thiếu và cuối kỳ của từng thiết bị.'],
         usage_frequency: ['Lập báo cáo tần suất sử dụng thiết bị', 'Số lượt mượn của từng thiết bị trong kỳ, thiết bị nào dùng nhiều và thiết bị chưa dùng.'],
         room_usage: ['Lập báo cáo lượt sử dụng phòng', 'Số lượt, số tiết và số giờ phòng thực hành STEM đã sử dụng trong kỳ báo cáo.'],
-        teacher_usage: ['Lập báo cáo lượt sử dụng của giáo viên', 'Số lượt và số tiết từng giáo viên đã dùng phòng STEM, cùng số lượt mượn thiết bị.']
+        teacher_usage: ['Lập báo cáo lượt sử dụng của giáo viên', 'Số lượt và số tiết từng giáo viên đã dùng phòng STEM, cùng số lượt mượn thiết bị.'],
+        teacher_plan: ['Lập báo cáo thống kê mượn thiết bị theo giáo viên', 'Kỳ trong học kỳ I (01/08–15/01) hoặc II (16/01–31/07) đã có kế hoạch nhập từ file thì xuất đúng như file thống kê; kỳ khác lấy từ phiếu mượn trên web. Xuất Excel cùng một mẫu.']
     };
     const AUTO = {
         maintenance: ['Số liệu sự cố & bảo dưỡng', 'Lấy tự động từ trang Sự cố & bảo dưỡng: các mục báo hoặc giải quyết trong kỳ báo cáo.'],
@@ -32,7 +33,8 @@
         movement: ['Số liệu biến động', 'Lấy tự động từ sổ nhập kho, phiếu mượn và sự cố thiết bị trong kỳ báo cáo.'],
         usage_frequency: ['Số liệu tần suất sử dụng', 'Lấy tự động từ các phiếu mượn đã bàn giao trong kỳ báo cáo.'],
         room_usage: ['Số liệu sử dụng phòng', 'Lấy tự động từ các buổi dùng phòng đã diễn ra trong kỳ (cùng nguồn với Sổ đầu bài).'],
-        teacher_usage: ['Số liệu theo giáo viên', 'Lấy tự động từ các buổi dùng phòng đã diễn ra và phiếu mượn thiết bị của giáo viên trong kỳ.']
+        teacher_usage: ['Số liệu theo giáo viên', 'Lấy tự động từ các buổi dùng phòng đã diễn ra và phiếu mượn thiết bị của giáo viên trong kỳ.'],
+        teacher_plan: ['Số liệu mượn thiết bị', 'Lấy tự động từ các phiếu mượn của giáo viên đã bàn giao trong kỳ báo cáo (chọn bất kỳ khoảng ngày nào).']
     };
 
     const type = () => $('f-type').value;
@@ -202,6 +204,7 @@
             }
             saved = r.data.report;
             if (saved.status !== 'draft') { location.replace(`/admin/report-preview?id=${saved.id}`); return; }
+            $('btn-delete').hidden = false;
         }
 
         const cats = meta.categories.slice();
@@ -246,6 +249,13 @@
         diffNote(input);
     });
 
+    $('btn-delete').addEventListener('click', async () => {
+        if (!reportId || !window.confirm('Xóa bản nháp này? Thao tác này không hoàn tác được.')) return;
+        $('btn-delete').disabled = true;
+        const { ok, data } = await api(`/api/reports/${reportId}`, 'DELETE');
+        if (!ok || !data.success) { $('btn-delete').disabled = false; setError((data && data.message) || 'Không xóa được bản nháp.'); return; }
+        location.href = '/admin/reports';
+    });
     $('btn-draft').addEventListener('click', () => run((d) => { location.href = `/admin/reports?saved=${encodeURIComponent(d.code)}`; }));
     $('rp-form').addEventListener('submit', (e) => {
         e.preventDefault();

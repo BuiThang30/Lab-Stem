@@ -8,9 +8,9 @@ const { formatCode } = require('../db/notify');
 router.use(isAuthenticated, checkRole('admin'));
 
 const PAGE_SIZE = 10;
-const STAT_TYPES = ['stock_stats', 'movement', 'usage_frequency', 'room_usage', 'teacher_usage'];   // báo cáo thống kê, số liệu dạng bảng
+const STAT_TYPES = ['stock_stats', 'movement', 'usage_frequency', 'room_usage', 'teacher_usage', 'teacher_plan'];   // báo cáo thống kê, số liệu dạng bảng
 const TYPES = ['inventory', 'maintenance', 'stock_in', ...STAT_TYPES];
-const NO_SCOPE = ['maintenance', 'room_usage', 'teacher_usage'];   // không lọc theo lĩnh vực thiết bị
+const NO_SCOPE = ['maintenance', 'room_usage', 'teacher_usage', 'teacher_plan'];   // không lọc theo lĩnh vực thiết bị
 const DEFAULT_CATEGORIES = ['Vi điều khiển', 'Cảm biến', 'Robot & cơ khí', 'Điện tử cơ bản', 'Linh kiện', 'Phụ kiện', 'Dụng cụ', 'Khác'];
 const MAX_COUNT = 99999;
 
@@ -165,6 +165,12 @@ function buildStats(type, { from, to, scope }) {
             ]);
     }
 
+    if (type === 'teacher_plan') {
+        const h = teacherReport(from, to);
+        if (!h) return { error: 'Không có dữ liệu thiết bị của giáo viên trong kỳ này (chưa có kế hoạch được nhập và chưa có phiếu mượn nào được bàn giao).' };
+        return { data: { scope, scope_label: scopeLabel, summary: h.summary, tables: h.tables, book: h.book } };
+    }
+
     // teacher_usage
     const list = endedBookings(from, to);
     const teachers = new Map();
@@ -185,6 +191,101 @@ function buildStats(type, { from, to, scope }) {
               rows: rows.map((t) => [t.name, t.n, t.p, t.loans, t.qty]) },
             { title: `Chi tiết các buổi dùng phòng${list.length > MAX_DETAIL_ROWS ? ` (${MAX_DETAIL_ROWS} buổi đầu)` : ''}`, columns: ['Ngày', 'Giáo viên', 'Phòng', 'Lớp', 'Tiết', 'Nội dung'], rows: detail }
         ]);
+}
+
+/* Báo cáo thiết bị theo giáo viên — kỳ nào cũng cùng một mẫu (tổng hợp môn · tổng hợp giáo viên · mỗi môn một sheet).
+   Học kỳ I: từ 01/08 đến 15/01, học kỳ II: từ 16/01 đến 31/07 (năm học bắt đầu tháng 8).
+   - Kỳ nằm trong một học kỳ đã có kế hoạch nhập từ file (bảng teaching_plans, db/import-teaching-plan.js): xuất đúng như file thống kê gốc.
+   - Các kỳ khác (hoặc chưa nhập kế hoạch): lấy từ phiếu mượn thật của giáo viên đã bàn giao trong từ ngày – đến ngày, cùng bố cục.
+   Môn của giáo viên lấy từ bảng kế hoạch (nếu có), không có thì "Chưa phân môn". Dòng thiếu số lượng không cộng vào tổng. */
+const dmy = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('/') : '');
+const semOf = (d) => { const m = +d.slice(5, 7), day = +d.slice(8, 10); return m >= 8 || (m === 1 && day <= 15) ? 'I' : 'II'; };
+const yearOf = (d) => { const y = +d.slice(0, 4), m = +d.slice(5, 7); const s = m >= 8 ? y : y - 1; return `${s}-${s + 1}`; };
+function teacherReport(from, to) {
+    const hasPlans = !!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'teaching_plans'").get();
+    let list = [], mode = 'loans', sem = semOf(from), year = yearOf(from);
+    const oneTerm = semOf(from) === semOf(to) && yearOf(from) === yearOf(to);
+    if (hasPlans && oneTerm) {
+        list = db.prepare('SELECT * FROM teaching_plans WHERE school_year = ? AND semester = ? ORDER BY id').all(year, sem);
+        if (list.length) mode = 'plan';
+    }
+    const termLabel = oneTerm ? `HK ${sem} ${year.replace('-', '–')}` : `${dmy(from)} – ${dmy(to)}`;
+    const termShort = oneTerm ? `HK ${sem}` : 'kỳ này';
+
+    if (mode === 'loans') {
+        const subjOf = new Map();
+        if (hasPlans) {
+            const best = new Map();
+            db.prepare('SELECT teacher_id, subject, COUNT(*) AS n FROM teaching_plans WHERE teacher_id IS NOT NULL GROUP BY teacher_id, subject').all()
+                .forEach((r) => { const c = best.get(r.teacher_id); if (!c || r.n > c.n) best.set(r.teacher_id, r); });
+            best.forEach((r, id) => subjOf.set(id, r.subject));
+        }
+        const order = hasPlans ? db.prepare('SELECT subject FROM teaching_plans GROUP BY subject ORDER BY MIN(id)').all().map((r) => r.subject) : [];
+        const NONE = 'Chưa phân môn';
+        const loans = db.prepare(`
+            SELECT br.id, br.ticket_code, br.status, br.title, br.purpose, br.handed_at,
+                   date(br.handed_at, 'localtime') AS handed, date(br.returned_at, 'localtime') AS returned, u.id AS teacher_id, u.full_name AS teacher
+            FROM borrow_requests br JOIN users u ON u.id = br.user_id AND u.role = 'teacher'
+            WHERE br.handed_at IS NOT NULL AND date(br.handed_at, 'localtime') BETWEEN ? AND ? ORDER BY br.handed_at, br.id
+        `).all(from, to);
+        const items = db.prepare(`SELECT e.name, COALESCE(i.delivered_qty, i.quantity) AS qty FROM borrow_request_items i JOIN equipment e ON e.id = i.equipment_id WHERE i.request_id = ? ORDER BY e.name`);
+        const seq = new Map();
+        list = loans.map((l) => {
+            const it = items.all(l.id), subject = subjOf.get(l.teacher_id) || NONE, n = (seq.get(subject) || 0) + 1;
+            seq.set(subject, n);
+            return { subject, stt: n, teacher_name: l.teacher, grade: null, classes: '', class_count: null, lesson: l.title || l.purpose || '',
+                equipment: it.map((i) => `${i.name} × ${i.qty}`).join('; '), term_plan: semOf(l.handed), qty_per_class: null,
+                total_qty: it.reduce((t, i) => t + i.qty, 0), status: l.status === 'returned' ? 'expected' : 'needs_confirm',
+                status_text: l.status === 'returned' ? `${termShort} đã trả` : l.status === 'overdue' ? 'Quá hạn' : 'Đang mượn',
+                src_row: l.ticket_code, src_ref: dmy(l.handed) + (l.returned ? ' → ' + dmy(l.returned) : '') };
+        });
+        const rank = (m) => (m === NONE ? 1e6 : order.indexOf(m) < 0 ? 1e5 : order.indexOf(m));
+        list.sort((x, y) => rank(x.subject) - rank(y.subject) || x.subject.localeCompare(y.subject, 'vi'));
+        const per = new Map(); list.forEach((p) => { p.stt = (per.get(p.subject) || 0) + 1; per.set(p.subject, p.stt); });
+    } else {
+        list.forEach((p) => { p.status_text = p.status === 'expected' ? `${termShort} dự kiến` : `Cần xác nhận ${termShort}`; });
+    }
+    if (!list.length) return null;
+
+    const add = (g, p) => {
+        g.groups++;
+        if (p.total_qty === null || p.total_qty === undefined) g.missing++; else if (p.status === 'expected') g.expected += p.total_qty; else g.confirm += p.total_qty;
+        return g;
+    };
+    const blank = () => ({ groups: 0, expected: 0, confirm: 0, missing: 0 });
+    const bySubject = new Map(), byTeacher = new Map();
+    list.forEach((p) => {
+        const g = bySubject.get(p.subject) || { ...blank(), teachers: new Set() };
+        g.teachers.add(p.teacher_name); bySubject.set(p.subject, add(g, p));
+        const k = `${p.subject}\u0000${p.teacher_name}`;
+        byTeacher.set(k, add(byTeacher.get(k) || { ...blank(), subject: p.subject, teacher: p.teacher_name }, p));
+    });
+    const order = [...bySubject.keys()], teacherRows = [...byTeacher.values()], total = list.reduce(add, blank());
+    const cExp = mode === 'plan' ? `Lượt TB ${termShort} dự kiến` : `Lượt TB ${termShort} đã trả`;
+    const cConf = mode === 'plan' ? 'Lượt TB cần xác nhận' : 'Lượt TB đang mượn';
+    return {
+        summary: { mode, subjects: order.length, teachers: new Set(list.map((p) => p.teacher_name)).size, groups: total.groups, expected: total.expected, confirm: total.confirm, missing: total.missing, label: termLabel },
+        book: {
+            mode, label: termLabel, term: termShort, from, to,
+            heads: { exp: cExp, conf: cConf },
+            subjects: order.map((m) => ({
+                name: m,
+                rows: list.filter((p) => p.subject === m).map((p) => [p.stt, p.teacher_name, p.grade, p.classes || '', p.class_count, p.lesson || '', p.equipment || '',
+                    p.term_plan || '', p.qty_per_class, p.total_qty, p.status_text, p.src_row, p.src_ref || ''])
+            }))
+        },
+        tables: [
+            { title: `Thiết bị ${termLabel} – tổng hợp theo môn`, columns: ['Môn', 'Số GV', 'Dòng GV–bài–khối', cExp, cConf, 'Dòng thiếu SL'],
+              rows: [...order.map((m) => { const g = bySubject.get(m); return [m, g.teachers.size, g.groups, g.expected, g.confirm, g.missing]; }),
+                     ['TỔNG CỘNG', teacherRows.length, total.groups, total.expected, total.confirm, total.missing]] },
+            { title: `Thiết bị ${termLabel} – tổng hợp theo giáo viên`, columns: ['Môn', 'Giáo viên', 'Số nhóm bài-khối', cExp, cConf, 'Dòng thiếu SL'],
+              rows: teacherRows.map((g) => [g.subject, g.teacher, g.groups, g.expected, g.confirm, g.missing]) },
+            { title: `Thiết bị ${termLabel} – chi tiết${list.length > MAX_DETAIL_ROWS ? ` (${MAX_DETAIL_ROWS} dòng đầu)` : ''}`,
+              columns: ['Môn', 'Giáo viên', 'Khối', 'Lớp phụ trách', 'Số lớp', 'Bài học / chuyên đề', 'Thiết bị', 'SL / lớp', 'Tổng lượt TB', 'Phân loại'],
+              rows: list.slice(0, MAX_DETAIL_ROWS).map((p) => [p.subject, p.teacher_name, p.grade || '—', p.classes || '—', p.class_count || '—', p.lesson || '—', p.equipment || '—',
+                  p.qty_per_class === null ? '—' : p.qty_per_class, p.total_qty === null ? '—' : p.total_qty, p.status_text]) }
+        ]
+    };
 }
 
 /* Dựng "ảnh chụp" số liệu của báo cáo theo loại.
@@ -429,6 +530,49 @@ router.get('/:id', (req, res) => {
                 created_on: r.created_on, completed_on: r.completed_on || '', data
             }
         });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+});
+
+/* ---------- GET /api/reports/:id/export — tải file Excel (chỉ báo cáo "Thống kê thiết bị theo giáo viên") ----------
+   Dựng lại đúng file thống kê gốc: Tổng hợp môn · Tổng hợp giáo viên · mỗi môn một sheet. */
+router.get('/:id/export', async (req, res) => {
+    try {
+        const id = idOf(req);
+        if (!id) return fail(res, 400, 'Yêu cầu không hợp lệ');
+        const r = db.prepare('SELECT type, data FROM reports WHERE id = ?').get(id);
+        if (!r) return fail(res, 404, 'Không tìm thấy báo cáo này.');
+        let data = {};
+        try { data = JSON.parse(r.data || '{}'); } catch (e) { /* dữ liệu hỏng */ }
+        if (r.type !== 'teacher_plan' || !data.book) return fail(res, 400, 'Báo cáo này không có bản xuất Excel dựng sẵn.');
+        let build;
+        try { build = require('../services/planWorkbook').build; }
+        catch (e) { return fail(res, 501, 'Thiếu thư viện exceljs trên máy chủ. Chạy "npm install" rồi khởi động lại.'); }
+        const buf = await build(data.book, data.tables || []);
+        res.set({
+            'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition': 'attachment; filename="Thong_ke_so_luong_thiet_bi_theo_giao_vien.xlsx"'
+        });
+        res.send(Buffer.from(buf));
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+});
+
+/* ---------- DELETE /api/reports/:id — xóa bản nháp (báo cáo đã hoàn tất thì giữ lại) ---------- */
+router.delete('/:id', (req, res) => {
+    try {
+        const id = idOf(req);
+        if (!id) return fail(res, 400, 'Yêu cầu không hợp lệ');
+        const row = db.prepare('SELECT status FROM reports WHERE id = ?').get(id);
+        if (!row) return fail(res, 404, 'Không tìm thấy báo cáo này.');
+        if (row.status !== 'draft') return fail(res, 409, 'Chỉ xóa được bản nháp. Báo cáo đã hoàn tất không thể xóa.');
+        db.transaction(() => {
+            db.prepare('DELETE FROM report_submissions WHERE report_id = ?').run(id);
+            db.prepare('DELETE FROM reports WHERE id = ?').run(id);
+        })();
+        res.json({ success: true });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });
     }

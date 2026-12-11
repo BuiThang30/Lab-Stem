@@ -636,11 +636,11 @@ const seedTopic = db.prepare("INSERT OR IGNORE INTO forum_topics (name, sort_ord
 ['Lập trình & AI', 'Robot & tự động hóa', 'Thiết kế & in 3D'].forEach((n, i) => seedTopic.run(n, i + 1));
 
 // --- 13. Báo cáo: thêm các loại thống kê (stock_stats, movement, usage_frequency, room_usage, teacher_usage) + sổ gửi báo cáo cấp trên ---
-if (!db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='reports'").get().sql.includes("'teacher_usage'")) {
+if (!db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='reports'").get().sql.includes("'teacher_plan'")) {
     rebuildTable('reports', `
         CREATE TABLE __T__ (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            type TEXT CHECK( type IN ('inventory', 'maintenance', 'stock_in', 'stock_stats', 'movement', 'usage_frequency', 'room_usage', 'teacher_usage') ) NOT NULL,
+            type TEXT CHECK( type IN ('inventory', 'maintenance', 'stock_in', 'stock_stats', 'movement', 'usage_frequency', 'room_usage', 'teacher_usage', 'teacher_plan') ) NOT NULL,
             name TEXT NOT NULL,
             period_from DATE NOT NULL,
             period_to DATE NOT NULL,

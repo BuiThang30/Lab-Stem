@@ -57,7 +57,9 @@ for (const sheetName of wb.SheetNames) {
             term_plan: text(r[col['HK dự kiến']]),                                  // I · I/II · Cả năm · Linh hoạt
             qty_per_class: qty,
             total_qty: qty === null ? null : classCount * qty,                      // đúng công thức của file: số lớp × SL / lớp
-            status: text(r[col['Phân loại']]) === 'HK I dự kiến' ? 'expected' : 'needs_confirm'
+            status: text(r[col['Phân loại']]) === 'HK I dự kiến' ? 'expected' : 'needs_confirm',
+            src_row: 'Dòng PC' in col ? int(r[col['Dòng PC']]) : null,                 // cột tham chiếu của file gốc (giữ lại để xuất lại đúng như file)
+            src_ref: 'Ô SL danh mục' in col ? text(r[col['Ô SL danh mục']]) || null : null
         });
     }
 }
@@ -87,12 +89,18 @@ db.exec(`
         qty_per_class INTEGER,                       -- NULL = file chưa có số lượng
         total_qty INTEGER,                           -- = class_count × qty_per_class
         status TEXT NOT NULL CHECK( status IN ('expected', 'needs_confirm') ),   -- HK I dự kiến · Cần xác nhận HK I
+        src_row INTEGER,                             -- "Dòng PC" trong file gốc
+        src_ref TEXT,                                -- "Ô SL danh mục" trong file gốc
         source_file TEXT,
         imported_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         UNIQUE (school_year, semester, subject, stt)
     );
     CREATE INDEX IF NOT EXISTS idx_teaching_plans_teacher ON teaching_plans(teacher_id, subject);
 `);
+// Bảng đã tạo từ lần nhập trước (chưa có 2 cột tham chiếu) thì bổ sung
+const have = new Set(db.prepare('PRAGMA table_info(teaching_plans)').all().map((c) => c.name));
+if (!have.has('src_row')) db.exec('ALTER TABLE teaching_plans ADD COLUMN src_row INTEGER');
+if (!have.has('src_ref')) db.exec('ALTER TABLE teaching_plans ADD COLUMN src_ref TEXT');
 
 // Nhận diện giáo viên: GIỮ dấu (Hương ≠ Hường là hai người khác nhau), chỉ bỏ qua hoa/thường và khoảng trắng thừa
 const normName = n => text(n).normalize('NFC').toLowerCase();
@@ -117,13 +125,14 @@ const run = db.transaction(() => {
     const find = db.prepare('SELECT id FROM teaching_plans WHERE school_year = ? AND semester = ? AND subject = ? AND stt = ?');
     const upsert = db.prepare(`
         INSERT INTO teaching_plans (school_year, semester, subject, stt, teacher_id, teacher_name, grade, classes, class_count,
-                                    lesson, equipment, term_plan, qty_per_class, total_qty, status, source_file)
+                                    lesson, equipment, term_plan, qty_per_class, total_qty, status, src_row, src_ref, source_file)
         VALUES (@school_year, @semester, @subject, @stt, @teacher_id, @teacher_name, @grade, @classes, @class_count,
-                @lesson, @equipment, @term_plan, @qty_per_class, @total_qty, @status, @source_file)
+                @lesson, @equipment, @term_plan, @qty_per_class, @total_qty, @status, @src_row, @src_ref, @source_file)
         ON CONFLICT (school_year, semester, subject, stt) DO UPDATE SET
             teacher_id = excluded.teacher_id, teacher_name = excluded.teacher_name, grade = excluded.grade, classes = excluded.classes,
             class_count = excluded.class_count, lesson = excluded.lesson, equipment = excluded.equipment, term_plan = excluded.term_plan,
             qty_per_class = excluded.qty_per_class, total_qty = excluded.total_qty, status = excluded.status,
+            src_row = excluded.src_row, src_ref = excluded.src_ref,
             source_file = excluded.source_file, imported_at = CURRENT_TIMESTAMP`);
 
     for (const p of plans) {

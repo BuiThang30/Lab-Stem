@@ -307,7 +307,7 @@ CREATE TABLE activity_logs (
 
 CREATE TABLE "reports" (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            type TEXT CHECK( type IN ('inventory', 'maintenance', 'stock_in', 'stock_stats', 'movement', 'usage_frequency', 'room_usage', 'teacher_usage') ) NOT NULL,
+            type TEXT CHECK( type IN ('inventory', 'maintenance', 'stock_in', 'stock_stats', 'movement', 'usage_frequency', 'room_usage', 'teacher_usage', 'teacher_plan') ) NOT NULL,
             name TEXT NOT NULL,
             period_from DATE NOT NULL,
             period_to DATE NOT NULL,
